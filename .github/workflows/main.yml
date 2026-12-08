@@ -1,7 +1,7 @@
 name: Build debug and release
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_call:
     inputs:
@@ -10,12 +10,17 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'workflow_call' }}
+
 permissions:
   contents: read
 
 jobs:
   unit-tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     strategy:
       matrix:
         build_type: [Debug, Release]
@@ -25,15 +30,31 @@ jobs:
           ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
       - name: Run host unit tests
+        env:
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
-          cmake -S tests/unit -B tests/unit/build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-          cmake --build tests/unit/build
+          cmake_args=(-DCMAKE_BUILD_TYPE=${{ matrix.build_type }})
+          if [ "${{ matrix.build_type }}" = "Debug" ]; then
+            cmake_args+=(
+              "-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer"
+              "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+            )
+          fi
+          cmake -S tests/unit -B tests/unit/build "${cmake_args[@]}"
+          cmake --build tests/unit/build --parallel
           ctest --test-dir tests/unit/build --output-on-failure
 
   build-firmware:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     container: ghcr.io/nrfconnect/sdk-nrf-toolchain@sha256:45b97cad97a9967c52d77d1d1a0f7dd8fe027edd17c05c3eda2eeadc23729418 # v3.4.1
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_SLOPPINESS: time_macros
     defaults:
       run:
         # Bash shell is needed to set toolchain related environment variables in docker container
@@ -46,7 +67,15 @@ jobs:
           path: sensor
           ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
-          
+
+      - name: Cache ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-v1-${{ hashFiles('sensor/west.yml') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-v1-${{ hashFiles('sensor/west.yml') }}-
+
       - name: Prepare west project
         run: |
           west init -l sensor
@@ -72,6 +101,7 @@ jobs:
                 -DCONF_FILE=prj.conf -DEXTRA_CONF_FILE="$conf" -DDTC_OVERLAY_FILE="$overlay"
             done
           done
+          ccache -s || true
 
       - name: Verify application signatures
         working-directory: sensor
@@ -89,10 +119,11 @@ jobs:
             --commit "$(git rev-parse HEAD)" --output build_release_assets
           cp build_sdk/west.yml build_release_assets/sdk-manifest.yml
           (cd build_release_assets && sha256sum sdk-manifest.yml >> SHA256SUMS)
-      
+
       - name: Store firmware
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: development-firmware-public-test-key
           path: sensor/build_release_assets/*
+          retention-days: 14
           if-no-files-found: error
