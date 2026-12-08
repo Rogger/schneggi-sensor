@@ -13,7 +13,7 @@ static char failure;
 static int32_t measured_mv;
 static int voltage_status, percentage_status;
 static int cleanup_status;
-static uint16_t raw_sample;
+static int16_t raw_sample;
 static int32_t expected_raw;
 
 static int step(char name)
@@ -33,13 +33,13 @@ int gpio_pin_set_dt(const struct gpio_dt_spec *spec, int value)
 int k_sleep(int duration) { assert(duration == 1); return step('S'); }
 int adc_sequence_init_dt(const struct adc_dt_spec *spec, struct adc_sequence *sequence)
 {
-	assert(spec == &adc && sequence->buffer_size == sizeof(uint16_t));
+	assert(spec == &adc && sequence->buffer_size == sizeof(int16_t));
 	return step('I');
 }
 int adc_read(const struct device *dev, const struct adc_sequence *sequence)
 {
 	assert(dev == &device);
-	*(uint16_t *)sequence->buffer = raw_sample;
+	*(int16_t *)sequence->buffer = raw_sample;
 	return step('R');
 }
 int adc_raw_to_millivolts_dt(const struct adc_dt_spec *spec, int32_t *value)
@@ -106,11 +106,18 @@ static void test_invalid_measurement_does_not_report(void)
 	assert(app_battery_update(&battery, 7, 0, 144) == -ERANGE);
 	assert(strcmp(calls, "ESIRCD") == 0 && !battery.reported);
 	reset_calls();
-	adc.channel_cfg.differential = true;
-	raw_sample = (uint16_t)-123;
-	expected_raw = -123;
+	adc.channel_cfg.differential = false;
+	raw_sample = -1;
+	expected_raw = -1;
 	measured_mv = -1;
 	assert(app_battery_update(&battery, 7, 1, 144) == -ERANGE);
+	assert(strcmp(calls, "ESIRCD") == 0 && !battery.reported);
+	reset_calls();
+	adc.channel_cfg.differential = true;
+	raw_sample = -123;
+	expected_raw = -123;
+	measured_mv = -1;
+	assert(app_battery_update(&battery, 7, 2, 144) == -ERANGE);
 	assert(strcmp(calls, "ESIRCD") == 0 && !battery.reported);
 }
 

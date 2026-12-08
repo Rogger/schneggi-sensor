@@ -26,7 +26,8 @@ typedef bool (*app_reporting_attr_exists_t)(zb_uint8_t ep, zb_uint16_t cluster_i
 					    zb_uint8_t cluster_role, zb_uint16_t attr_id);
 
 /* Decide what to do with slots[index] among the slots of one endpoint. */
-enum app_reporting_action app_reporting_slot_action(const zb_zcl_reporting_info_t *slots,
+enum app_reporting_action app_reporting_slot_action(zb_uint8_t endpoint_id,
+						    const zb_zcl_reporting_info_t *slots,
 						    size_t count, size_t index,
 						    app_reporting_attr_exists_t exists);
 void app_reporting_apply(zb_zcl_reporting_info_t *slot, enum app_reporting_action action);

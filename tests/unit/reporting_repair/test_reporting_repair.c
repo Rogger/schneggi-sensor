@@ -117,6 +117,18 @@ static void test_duplicate_of_valid_slot_is_released(void)
 	assert(ep1[1].flags == (BUSY | ZB_ZCL_REPORT_ATTR));
 }
 
+static void test_slot_with_mismatched_endpoint_is_released(void)
+{
+	/* A slot stored in endpoint 2's table must belong to endpoint 2. */
+	zb_zcl_reporting_info_t ep1[] = {slot(1, TEMP, ZB_ZCL_NON_MANUFACTURER_SPECIFIC)};
+	zb_zcl_reporting_info_t ep2[] = {slot(1, TEMP, 0x0000U)};
+
+	reset();
+	assert(repair(ep1, 1, ep2, 1) == 1);
+	assert(ep1[0].flags == (BUSY | ZB_ZCL_REPORT_ATTR));
+	assert(ep2[0].flags == 0 && nvram_writes == 1);
+}
+
 static void test_failed_persist_still_repairs_in_memory(void)
 {
 	zb_zcl_reporting_info_t ep2[] = {slot(2, TEMP, 0x1234U)};
@@ -133,6 +145,7 @@ int main(void)
 	test_healthy_and_unused_slots_are_untouched();
 	test_slots_for_missing_attributes_are_released();
 	test_duplicate_of_valid_slot_is_released();
+	test_slot_with_mismatched_endpoint_is_released();
 	test_failed_persist_still_repairs_in_memory();
 	return 0;
 }
