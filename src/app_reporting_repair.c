@@ -16,7 +16,8 @@ static bool same_attribute(const zb_zcl_reporting_info_t *a, const zb_zcl_report
 	       a->cluster_role == b->cluster_role && a->attr_id == b->attr_id;
 }
 
-enum app_reporting_action app_reporting_slot_action(const zb_zcl_reporting_info_t *slots,
+enum app_reporting_action app_reporting_slot_action(zb_uint8_t endpoint_id,
+						    const zb_zcl_reporting_info_t *slots,
 						    size_t count, size_t index,
 						    app_reporting_attr_exists_t exists)
 {
@@ -25,7 +26,8 @@ enum app_reporting_action app_reporting_slot_action(const zb_zcl_reporting_info_
 	if (!is_send_slot(slot)) {
 		return APP_REPORTING_KEEP;
 	}
-	if (!exists(slot->ep, slot->cluster_id, slot->cluster_role, slot->attr_id)) {
+	if (slot->ep != endpoint_id ||
+	    !exists(slot->ep, slot->cluster_id, slot->cluster_role, slot->attr_id)) {
 		return APP_REPORTING_RELEASE;
 	}
 	if (slot->manuf_code == ZB_ZCL_NON_MANUFACTURER_SPECIFIC) {
@@ -67,7 +69,8 @@ unsigned int app_reporting_repair(const zb_af_device_ctx_t *device)
 
 		for (size_t i = 0; slots != NULL && i < endpoint->rep_info_count; i++) {
 			enum app_reporting_action action = app_reporting_slot_action(
-				slots, endpoint->rep_info_count, i, standard_attr_exists);
+				endpoint->ep_id, slots, endpoint->rep_info_count, i,
+				standard_attr_exists);
 
 			if (action == APP_REPORTING_KEEP) {
 				continue;

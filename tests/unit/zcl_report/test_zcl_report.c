@@ -109,6 +109,14 @@ static int16_t captured_i16(void)
 	return value;
 }
 
+static uint16_t captured_u16(void)
+{
+	uint16_t value;
+
+	memcpy(&value, last_call.value, sizeof(value));
+	return value;
+}
+
 static float captured_float(void)
 {
 	float value;
@@ -136,7 +144,7 @@ static void test_temperature_mapping(void)
 static void test_humidity_mapping(void)
 {
 	const zb_uint8_t endpoint = 12U;
-	const int16_t value = 5678;
+	const uint16_t value = 5678U;
 	const zb_zcl_status_t status = 0x43U;
 
 	reset_mock(status);
@@ -146,7 +154,7 @@ static void test_humidity_mapping(void)
 			      ZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT,
 			      ZB_ZCL_ATTR_REL_HUMIDITY_MEASUREMENT_VALUE_ID);
 	assert(last_call.value_size == sizeof(value));
-	assert(captured_i16() == value);
+	assert(captured_u16() == value);
 }
 
 static void test_co2_mapping(void)

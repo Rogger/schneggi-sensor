@@ -29,6 +29,11 @@ static const struct channel temperature = {
 	.publish = app_zcl_report_temperature,
 };
 
+static zb_zcl_status_t publish_humidity(zb_uint8_t endpoint, int16_t value)
+{
+	return app_zcl_report_humidity(endpoint, (uint16_t)value);
+}
+
 static const struct channel humidity = {
 	.sensor_channel = SENSOR_CHAN_HUMIDITY,
 	.cluster = ZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT,
@@ -36,7 +41,7 @@ static const struct channel humidity = {
 	.minimum = 0,
 	.maximum = 10000,
 	.name = "Humidity",
-	.publish = app_zcl_report_humidity,
+	.publish = publish_humidity,
 };
 
 static void update_channel(struct app_environment_report *state,

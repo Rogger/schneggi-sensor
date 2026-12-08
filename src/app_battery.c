@@ -10,7 +10,8 @@ LOG_MODULE_REGISTER(app_battery, LOG_LEVEL_INF);
 
 static int sample_millivolts(const struct app_battery *battery, int32_t *millivolts)
 {
-	uint16_t raw;
+	/* nRF52840 SAADC writes signed 16-bit samples even in single-ended mode. */
+	int16_t raw;
 	struct adc_sequence sequence = {
 		.buffer = &raw,
 		.buffer_size = sizeof(raw),
@@ -31,7 +32,7 @@ static int sample_millivolts(const struct app_battery *battery, int32_t *millivo
 	if (err < 0) {
 		goto disable;
 	}
-	value = battery->adc->channel_cfg.differential ? (int16_t)raw : raw;
+	value = raw;
 	err = adc_raw_to_millivolts_dt(battery->adc, &value);
 	if (err < 0) {
 		goto disable;

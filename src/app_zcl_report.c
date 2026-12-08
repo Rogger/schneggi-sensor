@@ -38,7 +38,7 @@ zb_zcl_status_t app_zcl_report_temperature(zb_uint8_t endpoint, int16_t centi_c)
 				   ZB_FALSE);
 }
 
-zb_zcl_status_t app_zcl_report_humidity(zb_uint8_t endpoint, int16_t centi_percent)
+zb_zcl_status_t app_zcl_report_humidity(zb_uint8_t endpoint, uint16_t centi_percent)
 {
 	return zb_zcl_set_attr_val(endpoint,
 				   ZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT,

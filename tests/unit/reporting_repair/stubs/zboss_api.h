@@ -18,7 +18,7 @@ typedef int zb_ret_t;
 typedef struct { int unused; } zb_zcl_attr_t;
 struct zb_zcl_reporting_info_s;
 typedef struct {
-	zb_uint8_t ep;
+	zb_uint8_t ep_id;
 	zb_uint8_t rep_info_count;
 	struct zb_zcl_reporting_info_s *reporting_info;
 } zb_af_endpoint_desc_t;
