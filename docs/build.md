@@ -105,7 +105,7 @@ Version tags also run the [GitHub release workflow](releases.md), which publishe
 clearly labeled public-development-key firmware, a ready-to-copy ZHA OTA ZIP,
 and checksums after validation. From 2.1.0, CO2 and non-CO2 firmware share one version that matches the tag.
 
-`make clean` accepts only `build` or `build_*` directories inside this project.
+`make clean` accepts only `build` or `build_*` directories inside this project; `make clean-all` removes all of them.
 
 ## 4) Flash
 
@@ -127,7 +127,7 @@ make flash-production-co2 SNR=<your_jlink_serial>
 
 ```bash
 make build BUILD_DIR=build_custom
-make build CONF_FILE=prj_production_no_scd4x.conf OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay'
+make build EXTRA_CONF_FILE=prj_production_no_scd4x.conf OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay'
 make build-production-co2 NCS_WORKSPACE=/path/to/workspace
 make flash SNR=<your_jlink_serial>
 ```

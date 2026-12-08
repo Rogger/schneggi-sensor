@@ -14,8 +14,8 @@ builds. See [OTA setup and compatibility](ota.md).
 
 ## Publish a new version
 
-1. Increase `CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION` to the same new version in all
-   four `prj_*.conf` files. From 2.1.0, CO2 and non-CO2 share one version, which
+1. Increase `CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION` in `prj.conf`.
+   From 2.1.0, all four profiles share one version, which
    matches the release tag. Merge the changes into `main` after testing.
 2. Tag that commit and push the tag, for example:
 

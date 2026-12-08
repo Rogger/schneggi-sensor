@@ -69,7 +69,7 @@ jobs:
               west build --sysbuild -d "build_${profile}_${variant}" -b schneggi_sensor/nrf52840 . -- \
                 -DNCS_TOOLCHAIN_VERSION=NONE -DBOARD_ROOT="$PWD" \
                 -DOTA_ALLOW_TEST_KEY=ON \
-                -DCONF_FILE="$conf" -DDTC_OVERLAY_FILE="$overlay"
+                -DCONF_FILE=prj.conf -DEXTRA_CONF_FILE="$conf" -DDTC_OVERLAY_FILE="$overlay"
             done
           done
 
