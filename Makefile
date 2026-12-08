@@ -12,7 +12,8 @@ XDG_CACHE_HOME ?= /tmp/codex-cache
 
 # --- Build config ---
 BOARD ?= schneggi_sensor/nrf52840
-CONF_FILE ?= prj_debug_no_scd4x.conf
+CONF_FILE ?= prj.conf
+EXTRA_CONF_FILE ?= prj_debug_no_scd4x.conf
 OVERLAY ?= boards/schneggi_sensor.overlay;boards/no_scd4x.overlay
 BUILD_DIR ?= build_default
 OTA_ALLOW_TEST_KEY ?= OFF
@@ -38,11 +39,11 @@ WEST_ENV = \
 	ZEPHYR_SDK_INSTALL_DIR="$(TOOLCHAIN_PATH)/opt/zephyr-sdk" \
 	CCACHE_DISABLE=1
 
-.PHONY: help check check-toolchain prepare-build-cache west-update build build-no-scd4x build-scd4x build-debug build-debug-co2 build-production build-production-co2 test clean erase flash erase-and-flash flash-debug flash-debug-co2 flash-production flash-production-co2
+.PHONY: help check check-toolchain prepare-build-cache west-update build build-debug build-debug-co2 build-production build-production-co2 test clean clean-all erase flash erase-and-flash flash-debug flash-debug-co2 flash-production flash-production-co2
 
 help:
-	@echo "Targets: west-update build build-no-scd4x build-scd4x build-debug build-debug-co2 build-production build-production-co2 test clean erase flash erase-and-flash flash-debug flash-debug-co2 flash-production flash-production-co2"
-	@echo "Overrides: NCS_TOOLCHAINS_DIR TOOLCHAIN_PATH TOOLCHAIN_PYTHON XDG_CACHE_HOME NCS_WORKSPACE BOARD CONF_FILE OVERLAY BUILD_DIR NRFUTIL SNR"
+	@echo "Targets: west-update build build-debug build-debug-co2 build-production build-production-co2 test clean clean-all erase flash erase-and-flash flash-debug flash-debug-co2 flash-production flash-production-co2"
+	@echo "Overrides: NCS_TOOLCHAINS_DIR TOOLCHAIN_PATH TOOLCHAIN_PYTHON XDG_CACHE_HOME NCS_WORKSPACE BOARD CONF_FILE EXTRA_CONF_FILE OVERLAY BUILD_DIR NRFUTIL SNR"
 	@echo "OTA: ota-package verify-ota; signing: OTA_SIGNING_KEY=/absolute/private/key.pem (or OTA_ALLOW_TEST_KEY=ON for development)"
 
 check: check-toolchain
@@ -80,35 +81,26 @@ build: check prepare-build-cache
 		-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE='"$(if $(OTA_SIGNING_KEY),$(OTA_SIGNING_KEY),$(NCS_WORKSPACE)/bootloader/mcuboot/root-ec-p256.pem)"' \
 		-DWEST_PYTHON="$(TOOLCHAIN_PYTHON)" \
 		-DCONF_FILE="$(CONF_FILE)" \
+		$(if $(strip $(EXTRA_CONF_FILE)),-DEXTRA_CONF_FILE="$(EXTRA_CONF_FILE)") \
 		-DDTC_OVERLAY_FILE="$(OVERLAY)"
 
-build-no-scd4x: CONF_FILE=prj_debug_no_scd4x.conf
-build-no-scd4x: BUILD_DIR=build_no_scd4x
-build-no-scd4x: OVERLAY=boards/schneggi_sensor.overlay;boards/no_scd4x.overlay
-build-no-scd4x: build
-
-build-scd4x: CONF_FILE=prj_debug.conf
-build-scd4x: BUILD_DIR=build_scd4x
-build-scd4x: OVERLAY=boards/schneggi_sensor.overlay
-build-scd4x: build
-
 build-debug: BUILD_DIR=build_debug
-build-debug: CONF_FILE=prj_debug_no_scd4x.conf
+build-debug: EXTRA_CONF_FILE=prj_debug_no_scd4x.conf
 build-debug: OVERLAY=boards/schneggi_sensor.overlay;boards/no_scd4x.overlay
 build-debug: build
 
 build-debug-co2: BUILD_DIR=build_debug_co2
-build-debug-co2: CONF_FILE=prj_debug.conf
+build-debug-co2: EXTRA_CONF_FILE=prj_debug.conf
 build-debug-co2: OVERLAY=boards/schneggi_sensor.overlay
 build-debug-co2: build
 
 build-production: BUILD_DIR=build_production
-build-production: CONF_FILE=prj_production_no_scd4x.conf
+build-production: EXTRA_CONF_FILE=prj_production_no_scd4x.conf
 build-production: OVERLAY=boards/schneggi_sensor.overlay;boards/no_scd4x.overlay
 build-production: build
 
 build-production-co2: BUILD_DIR=build_production_co2
-build-production-co2: CONF_FILE=prj_production.conf
+build-production-co2: EXTRA_CONF_FILE=prj_production.conf
 build-production-co2: OVERLAY=boards/schneggi_sensor.overlay
 build-production-co2: build
 
@@ -138,6 +130,19 @@ clean:
 		echo "Removed $(BUILD_DIR_ABS)"; \
 	else \
 		echo "$(BUILD_DIR_ABS) does not exist, nothing to clean."; \
+	fi
+
+clean-all:
+	@found=0; \
+	for d in "$(APP_DIR)"/build "$(APP_DIR)"/build_*; do \
+		if [ -d "$$d" ]; then \
+			rm -rf "$$d"; \
+			echo "Removed $$d"; \
+			found=1; \
+		fi; \
+	done; \
+	if [ "$$found" -eq 0 ]; then \
+		echo "No build directories found."; \
 	fi
 
 erase:

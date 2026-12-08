@@ -43,8 +43,8 @@ require a private key. Use a separate build directory when changing signing keys
 
 ## Build an update
 
-Increase `CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION` in the desired profile's `prj_*.conf`,
-for example from `2.1.0` to `2.1.1`. Keep all four profiles on the same version.
+Increase `CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION` in `prj.conf`,
+for example from `2.1.0` to `2.1.1`. All four profiles inherit this version.
 From 2.1.0, CO2 and non-CO2 share one version; earlier releases versioned them
 separately (CO2 up to 2.0.8, non-CO2 up to 1.0.9).
 Rebuild with the original signing key:
