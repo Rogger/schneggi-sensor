@@ -129,7 +129,7 @@ The device discovers the OTA server on joining/rebooting, retries discovery ever
 24 hours if necessary, and queries a discovered server hourly. ZHA can then show
 the newer image. Select **Install** on the update entity. Sleepy-device polling
 on the non-CO2 variant can delay the start; a missed notification may require
-retrying after the device wakes. Its production long polling interval is two
+retrying after the device wakes. Its production long polling interval is five
 minutes. CO2 firmware from 2.0.0 keeps the receiver on while idle, so it should
 accept the notification promptly.
 
@@ -223,12 +223,12 @@ stack startup, the application confirms the candidate only if required periphera
 devices are ready, plus battery-monitor initialization on non-CO2 firmware.
 This is a local startup check, not a test of successful sensor conversions or
 coordinator reachability. Failure reboots without confirmation so MCUboot can
-revert. A 120-second hardware watchdog is fed by the Zigbee scheduler every 30
-seconds to recover from a hang; MCUboot feeds it during swaps. A fault after
-confirmation does not automatically
+revert. A 15-minute hardware watchdog is fed by the Zigbee scheduler every 5
+minutes in steady state to recover from a hang; MCUboot feeds it during swaps.
+A fault after confirmation does not automatically
 restore the old application.
 
-The health alarm wakes the battery variant every 30 seconds, and its watchdog
+The health alarm wakes the battery variant every 5 minutes, and its watchdog
 stays active during sleep. Previously published current measurements predate OTA
 support. Measure idle current again and allow for higher radio current during
 updates.

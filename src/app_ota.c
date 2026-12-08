@@ -9,6 +9,14 @@
 
 LOG_MODULE_REGISTER(app_ota, LOG_LEVEL_INF);
 
+/* Watchdog timeout (15 min) and steady-state feed interval (5 min) give a 3x
+ * safety margin while reducing periodic CPU wakeups by 10x. The initial tick
+ * stays at 10 s so trial-image confirmation happens promptly after boot.
+ */
+#define APP_WDT_TIMEOUT_MS          900000U
+#define APP_HEALTH_TICK_INITIAL_MS  10000U
+#define APP_HEALTH_TICK_INTERVAL_MS 300000U
+
 /* All Zigbee state and alarms below are accessed on the ZBOSS thread. */
 static bool downloading;
 static bool waiting_for_install;
@@ -238,7 +246,7 @@ static void health_tick(zb_uint8_t unused)
   /* Reserve the next health tick before confirming a trial image. A full
    * scheduler must not leave a confirmed image without watchdog service.
    */
-  if (app_alarm_replace(health_tick, 0, 30000) != RET_OK) {
+  if (app_alarm_replace(health_tick, 0, APP_HEALTH_TICK_INTERVAL_MS) != RET_OK) {
     LOG_ERR("Unable to schedule watchdog service; restarting");
     app_reboot(APP_REBOOT_WATCHDOG_ALARM);
     return;
@@ -276,7 +284,7 @@ void app_ota_signal(zb_bufid_t bufid)
   if (signal == ZB_ZDO_SIGNAL_SKIP_STARTUP && ZB_GET_APP_SIGNAL_STATUS(bufid) == RET_OK) {
     zb_set_node_descriptor_manufacturer_code_req(CONFIG_ZIGBEE_FOTA_MANUFACTURER_ID,
                                                  manufacturer_set);
-    if (app_alarm_replace(health_tick, 0, 10000) != RET_OK) {
+    if (app_alarm_replace(health_tick, 0, APP_HEALTH_TICK_INITIAL_MS) != RET_OK) {
       LOG_ERR("Unable to start watchdog service; restarting");
       app_reboot(APP_REBOOT_WATCHDOG_ALARM);
       return;
@@ -305,7 +313,7 @@ int app_ota_init(void)
     return -ENODEV;
   }
   struct wdt_timeout_cfg timeout = {
-    .window = { .min = 0, .max = 120000 },
+    .window = { .min = 0, .max = APP_WDT_TIMEOUT_MS },
     .flags = WDT_FLAG_RESET_SOC,
   };
   watchdog_channel = wdt_install_timeout(watchdog, &timeout);

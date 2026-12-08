@@ -1,9 +1,19 @@
 # Battery power management
 
 The non-CO2 debug and production profiles enable I2C runtime power management.
-The application enables it on the sensor bus; the TWIM driver suspends the
-controller and applies its sleep pin configuration between transfers.
-Polling, sampling intervals, and SHTC3 measurement accuracy are unchanged.
+The application enables runtime PM on the sensor bus; the TWIM driver suspends
+the controller and applies its sleep pin configuration between transfers.
+Unused peripherals (`usbd`, `button0`, `uart0`, `i2c0`, `spi1`, `qspi`) are
+disabled, and the board explicitly selects the onboard 32.768 kHz crystal
+(`CONFIG_CLOCK_CONTROL_NRF_K32SRC_XTAL`).
+
+In the non-CO2 production profile, Zigbee long polling runs every 5 minutes
+with a 15-minute keepalive timeout (within the 64-minute parent end-device
+aging timeout). The hardware watchdog uses a 15-minute timeout fed every
+5 minutes in steady state (keeping a 10-second initial tick for prompt
+trial-image confirmation). After the initial boot measurement, periodic sensor
+and battery sampling are skipped while disconnected from the network. Sampling
+intervals and SHTC3 measurement accuracy are unchanged.
 
 Failed SHTC3 fetches attempt a sleep command after a 13 ms settling delay,
 working around the SDK driver's missing error-path cleanup without changing

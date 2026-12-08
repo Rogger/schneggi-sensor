@@ -5,6 +5,16 @@
 
 #include "app_measurement_logic.h"
 
+static void test_should_sample_sensors(void)
+{
+	/* Initial boot sample always runs so attributes hold real values. */
+	assert(app_should_sample_sensors(false, false));
+	assert(app_should_sample_sensors(true, false));
+	/* Subsequent cycles only sample while joined to the network. */
+	assert(!app_should_sample_sensors(false, true));
+	assert(app_should_sample_sensors(true, true));
+}
+
 static void test_report_due_when_value_is_invalid(void)
 {
 	assert(app_report_due_s16(false, 100, 0U, 100, 10, 0U, 10U));
@@ -78,6 +88,7 @@ static void test_battery_curve_is_monotonic_and_bounded(void)
 
 int main(void)
 {
+	test_should_sample_sensors();
 	test_report_cycle_wraparound_and_extreme_deltas();
 	test_battery_curve_is_monotonic_and_bounded();
 	test_report_due_when_value_is_invalid();

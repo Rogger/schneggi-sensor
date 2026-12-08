@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+bool app_should_sample_sensors(bool joined, bool has_initial_sample);
+
 bool app_report_due_s16(bool valid,
 			int16_t previous_value,
 			uint32_t previous_cycle,

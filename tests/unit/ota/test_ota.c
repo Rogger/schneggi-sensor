@@ -10,7 +10,7 @@ static int confirm_result, library_result, watchdog_result;
 static bool confirmed, ready = true;
 static int current_signal, current_status;
 static alarm_cb pending_download, pending_health;
-static unsigned int download_delay;
+static unsigned int download_delay, health_delay;
 static int schedule_result;
 static unsigned int library_calls, turbo_ms, turbo_calls;
 static alarm_cb pending_response;
@@ -67,7 +67,7 @@ int alarm_schedule(alarm_cb cb, zb_uint8_t param, unsigned int delay)
   (void)param;
   if (schedule_result != RET_OK) { return schedule_result; }
   if (cb == download_timeout) { pending_download = cb; download_delay = delay; }
-  if (cb == health_tick) { pending_health = cb; }
+  if (cb == health_tick) { pending_health = cb; health_delay = delay; }
   if (cb == response_timeout) { pending_response = cb; response_delay = delay; }
   return schedule_result;
 }
@@ -89,7 +89,7 @@ zb_uint8_t zb_zcl_ota_upgrade_get_ota_status(zb_uint8_t endpoint)
 { assert(endpoint == CONFIG_ZIGBEE_FOTA_ENDPOINT); return ota_status; }
 bool device_is_ready(const struct device *dev) { (void)dev; return ready; }
 int wdt_install_timeout(const struct device *dev, const struct wdt_timeout_cfg *cfg)
-{ (void)dev; assert(cfg->window.max == 120000); return watchdog_result; }
+{ (void)dev; assert(cfg->window.max == 900000); return watchdog_result; }
 int wdt_setup(const struct device *dev, int flags)
 { (void)dev; assert(flags == WDT_OPT_PAUSE_HALTED_BY_DBG); return 0; }
 int wdt_feed(const struct device *dev, int channel)
@@ -180,7 +180,7 @@ int main(void)
 
   current_signal = ZB_ZDO_SIGNAL_SKIP_STARTUP;
   app_ota_signal(1);
-  assert(pending_health);
+  assert(pending_health && health_delay == 652); /* 10 s initial trial-confirmation tick */
   confirmed = false;
   app_ota_startup_ready(false);
   health_tick(0);
@@ -202,10 +202,10 @@ int main(void)
   assert(library_calls == calls_before_failed_trial && !downloading && !pending_download);
   confirm_result = 0;
   health_tick(0);
-  assert(confirms == 2 && feeds == 1 && reboots == 5);
+  assert(confirms == 2 && feeds == 1 && reboots == 5 && health_delay == 19532); /* 5 min steady-state tick */
   confirmed = true;
   health_tick(0);
-  assert(confirms == 2 && feeds == 2);
+  assert(confirms == 2 && feeds == 2 && health_delay == 19532);
 
   /* After successful confirmation, downloads are permitted again. */
   unsigned int previous_calls = library_calls;
@@ -214,7 +214,7 @@ int main(void)
   command(ZB_ZCL_OTA_UPGRADE_STATUS_CHECK, ZB_ZCL_OTA_UPGRADE_STATUS_OK);
   assert(!downloading && waiting_for_install && !pending_download);
   assert(POLL_IS(60000) && TURBO_IS(30000));
-  /* Indefinite deferral sends no APPLY. Passing ten minutes of health ticks
+  /* Indefinite deferral sends no APPLY. Passing repeated health ticks
    * must keep the candidate available without rebooting or fast long polls. */
   for (int i = 0; i < 20; i++) { health_tick(0); }
   assert(reboots == 5 && waiting_for_install && !pending_download && POLL_IS(60000));
