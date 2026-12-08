@@ -52,6 +52,9 @@ jobs:
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 500M
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_SLOPPINESS: time_macros
     defaults:
       run:
         # Bash shell is needed to set toolchain related environment variables in docker container
@@ -65,20 +68,6 @@ jobs:
           ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
 
-      - name: Cache west workspace
-        id: west-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            .west
-            bootloader
-            modules
-            ncs-zigbee
-            nrf
-            tools
-            zephyr
-          key: west-v1-${{ hashFiles('sensor/west.yml') }}
-
       - name: Cache ccache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -89,12 +78,8 @@ jobs:
 
       - name: Prepare west project
         run: |
-          if [ ! -d .west ]; then
-            west init -l sensor
-          fi
-          if [ "${{ steps.west-cache.outputs.cache-hit }}" != "true" ]; then
-            west update -o=--depth=1 -n
-          fi
+          west init -l sensor
+          west update -o=--depth=1 -n
           python3 sensor/scripts/check_sdk.py "$PWD" sensor/west.yml
           mkdir -p sensor/build_sdk
           west manifest --freeze --active-only > sensor/build_sdk/west.yml
