@@ -4,7 +4,7 @@
 -include local.mk
 
 # --- Configurable paths ---
-NCS_VERSION := v3.4.1
+NCS_VERSION := v3.4.3
 NCS_TOOLCHAINS_DIR ?= $(HOME)/ncs/toolchains
 TOOLCHAIN_PATH ?= $(shell python3 "$(APP_DIR)/scripts/find_toolchain.py" "$(NCS_TOOLCHAINS_DIR)" "$(NCS_VERSION)")
 TOOLCHAIN_PYTHON ?= $(if $(strip $(TOOLCHAIN_PATH)),$(firstword $(wildcard $(TOOLCHAIN_PATH)/usr/local/bin/python3.*) $(wildcard $(TOOLCHAIN_PATH)/usr/local/bin/python3)))

@@ -1,6 +1,6 @@
 # Firmware updates through Home Assistant ZHA
 
-Schneggi uses Zigbee add-on 1.4.0's FOTA client with NCS 3.4.1 on endpoint 5, cluster `0x0019`,
+Schneggi uses Zigbee add-on 1.4.1's FOTA client with NCS 3.4.3 on endpoint 5, cluster `0x0019`,
 and MCUboot with ECDSA P-256 signatures and swap using move. Endpoint 1 retains
 the sensor clusters. Home Assistant supplies the image and starts installation
 through its firmware update entity. No custom ZHA quirk is required by this design.
@@ -195,7 +195,7 @@ not change Home Assistant remotely.
 
 ## Recovery, flash limits, and hardware acceptance
 
-The NCS 3.4.1 / Zigbee add-on 1.4.0 migration is covered by host tests and firmware
+The NCS 3.4.3 / Zigbee add-on 1.4.1 migration is covered by host tests and firmware
 builds. The bench results below apply to the earlier stack. Validate the upgraded
 stack on one device of each variant before rollout, especially retained pairing,
 NVRAM migration, rollback, OTA resume, and battery sleep current. See

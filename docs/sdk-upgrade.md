@@ -1,6 +1,6 @@
-# SDK 3.4.1 migration
+# SDK 3.4.3 migration
 
-Schneggi now uses nRF Connect SDK 3.4.1 and Zigbee R23 add-on 1.4.0. Both
+Schneggi now uses nRF Connect SDK 3.4.3 and Zigbee R23 add-on 1.4.1. Both
 repositories are pinned to commits in `west.yml`. The SDK supplies the compatible
 Zephyr, MCUboot, radio libraries, and Python dependencies. Use the matching
 Nordic toolchain; the Makefile reads `toolchains.json` to select it.
@@ -36,7 +36,7 @@ Nordic toolchain; the Makefile reads `toolchains.json` to select it.
   one version from now on. The image
   types, manufacturer ID, and signing-key policy are retained.
 - Flash targets use `nrfutil device` with sector erase, verification, and reset.
-- CI uses Ubuntu 24.04, the SDK 3.4.1 container pinned by digest, and updated
+- CI uses Ubuntu 26.04, the SDK 3.4.3 container pinned by digest, and updated
   GitHub Actions pinned to commits. Release assets include the resolved SDK
   manifest and its checksum.
 
@@ -78,8 +78,8 @@ the bench before relying on that recovery path.
 
 ## Upstream references
 
-- [SDK 3.4.1 release](https://github.com/nrfconnect/sdk-nrf/releases/tag/v3.4.1)
-- [Zigbee add-on 1.4.0 release notes](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.0/docs/release-notes.rst)
-- [R22 to R23 migration and NVRAM changes](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.0/docs/migration.rst)
-- [Known issues and radio sleep workaround](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.0/docs/known_issues.rst)
-- [Partition guidance](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.0/docs/configuring.rst)
+- [SDK 3.4.3 release](https://github.com/nrfconnect/sdk-nrf/releases/tag/v3.4.3)
+- [Zigbee add-on 1.4.1 release notes](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.1/docs/release_notes/release_notes_v141.rst)
+- [R22 to R23 migration and NVRAM changes](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.1/docs/migration.rst)
+- [Known issues and radio sleep workaround](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.1/docs/known_issues.rst)
+- [Partition guidance](https://github.com/nrfconnect/ncs-zigbee/blob/v1.4.1/docs/configuring.rst)

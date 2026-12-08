@@ -1,7 +1,7 @@
 # Build, test and flash
 
 This project uses a **west workspace** (manifest in `west.yml`) and a local Makefile wrapper.
-The supported stack is **nRF Connect SDK 3.4.1** with **Zigbee R23 add-on 1.4.0**,
+The supported stack is **nRF Connect SDK 3.4.3** with **Zigbee R23 add-on 1.4.1**,
 using its R22 behavior mode. SDK and add-on revisions are pinned in `west.yml`;
 Zephyr, MCUboot, and other modules come from the SDK manifest. The SCD40 uses
 Zephyr's native SCD4X driver. See [migration notes](sdk-upgrade.md).
@@ -12,13 +12,13 @@ toolchain associated with this release, rather than the first installed bundle):
 
 ```bash
 nrfutil install toolchain-manager device
-nrfutil toolchain-manager install --ncs-version v3.4.1 --install-dir "$HOME/ncs"
+nrfutil toolchain-manager install --ncs-version v3.4.3 --install-dir "$HOME/ncs"
 ```
 
 From the project directory, initialize the workspace if it does not already exist:
 
 ```bash
-nrfutil toolchain-manager launch --ncs-version v3.4.1 --install-dir "$HOME/ncs" -- west init -l .
+nrfutil toolchain-manager launch --ncs-version v3.4.3 --install-dir "$HOME/ncs" -- west init -l .
 make west-update
 ```
 
