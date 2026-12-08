@@ -325,7 +325,7 @@
 			(uuid "4f5ec262-a350-4079-82fd-da3715a1ef3e")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/schneggi_library.3dshapes/CONN-SMD_FTSH-105-01-L-DV-K-TR.wrl"
+		(model "${KIPRJMOD}/../library/schneggi_library.3dshapes/CONN-SMD_FTSH-105-01-L-DV-K-TR.wrl"
 			(offset
 				(xyz 0 -0 -0)
 			)
@@ -744,7 +744,7 @@
 			(uuid "5e4993cc-a6df-4b87-83ab-8305ae64b7a7")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/schneggi_library/easyeda_import.3dshapes/HDR-SMD_10P-P2.54-H-M-R2-C5-W18.0.wrl"
+		(model "${KIPRJMOD}/../library/easyeda_import.3dshapes/HDR-SMD_10P-P2.54-H-M-R2-C5-W18.0.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
