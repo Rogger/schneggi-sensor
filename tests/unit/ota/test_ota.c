@@ -118,6 +118,7 @@ static void command(int status, int result)
   if (status == ZB_ZCL_OTA_UPGRADE_STATUS_START) {
     test_cb.cb_param.ota_value_param.upgrade.start.manufacturer = CONFIG_ZIGBEE_FOTA_MANUFACTURER_ID;
     test_cb.cb_param.ota_value_param.upgrade.start.image_type = CONFIG_ZIGBEE_FOTA_IMAGE_TYPE;
+    test_cb.cb_param.ota_value_param.upgrade.start.file_length = 12001;
   }
   library_result = result;
   transfer_result = result == ZB_ZCL_OTA_UPGRADE_STATUS_OK ? 0 : -EIO;
@@ -342,6 +343,29 @@ int main(void)
   command(ZB_ZCL_OTA_UPGRADE_STATUS_START, ZB_ZCL_OTA_UPGRADE_STATUS_OK);
   command(ZB_ZCL_OTA_UPGRADE_STATUS_ABORT, ZB_ZCL_OTA_UPGRADE_STATUS_ABORT);
   assert(discards == before_discards); /* Server abort does too. */
+  /* Invalid START metadata or a transient start failure must not discard a
+   * saved checkpoint or enter the SDK library for out-of-range sizes. */
+  before_calls = library_calls;
+  test_cb.device_cb_id = ZB_ZCL_OTA_UPGRADE_VALUE_CB_ID;
+  test_cb.cb_param.ota_value_param.upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_START;
+  test_cb.cb_param.ota_value_param.upgrade.start.manufacturer = CONFIG_ZIGBEE_FOTA_MANUFACTURER_ID;
+  test_cb.cb_param.ota_value_param.upgrade.start.image_type = CONFIG_ZIGBEE_FOTA_IMAGE_TYPE;
+  test_cb.cb_param.ota_value_param.upgrade.start.file_length = OTA_FILE_SIZE_MAX + 1;
+  registered_zcl(1);
+  assert(test_cb.cb_param.ota_value_param.upgrade_status == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT);
+  assert(library_calls == before_calls && discards == before_discards && !downloading);
+  test_cb.cb_param.ota_value_param.upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_START;
+  test_cb.cb_param.ota_value_param.upgrade.start.file_length = OTA_FILE_SIZE_MIN - 1;
+  registered_zcl(1);
+  assert(test_cb.cb_param.ota_value_param.upgrade_status == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT);
+  assert(library_calls == before_calls && discards == before_discards && !downloading);
+  test_cb.cb_param.ota_value_param.upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_START;
+  test_cb.cb_param.ota_value_param.upgrade.start.file_length = 12001;
+  library_result = ZB_ZCL_OTA_UPGRADE_STATUS_OK;
+  transfer_result = -EIO;
+  registered_zcl(1);
+  assert(test_cb.cb_param.ota_value_param.upgrade_status == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT);
+  assert(library_calls == before_calls + 1 && discards == before_discards && !downloading);
   current_signal = ZB_ZDO_SIGNAL_LEAVE;
   current_status = -EIO;
   app_ota_signal(1);

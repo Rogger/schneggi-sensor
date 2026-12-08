@@ -143,13 +143,19 @@ static void transfer_callback(zb_bufid_t bufid)
       .image_type = ota->upgrade.start.image_type,
     };
     if (id.manufacturer != CONFIG_ZIGBEE_FOTA_MANUFACTURER_ID ||
-        id.image_type != CONFIG_ZIGBEE_FOTA_IMAGE_TYPE) {
+        id.image_type != CONFIG_ZIGBEE_FOTA_IMAGE_TYPE ||
+        id.file_size < OTA_FILE_SIZE_MIN || id.file_size > OTA_FILE_SIZE_MAX) {
       ota->upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_ABORT;
       return;
     }
     zigbee_fota_zcl_cb(bufid);
     if (ota->upgrade_status != ZB_ZCL_OTA_UPGRADE_STATUS_OK) { return; }
     err = ota_transfer_start(&app_ota_storage, &id);
+    if (err) {
+      LOG_WRN("OTA transfer start failed: %d", err);
+      ota->upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_ABORT;
+      return;
+    }
     break;
   }
   case ZB_ZCL_OTA_UPGRADE_STATUS_RECEIVE: {

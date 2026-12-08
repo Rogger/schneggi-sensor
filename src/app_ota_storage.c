@@ -39,7 +39,7 @@ int app_ota_storage_init(void)
   err = flash_get_page_info_by_offs(image_area->fa_dev, image_area->fa_off, &info);
   if (err) { return err; }
   if (info.size != OTA_PAGE_SIZE || journal_area->fa_size != OTA_PAGE_SIZE ||
-      image_area->fa_size != 0x75000 || image_area->fa_off % OTA_PAGE_SIZE ||
+      image_area->fa_size != OTA_SLOT_SIZE || image_area->fa_off % OTA_PAGE_SIZE ||
       journal_area->fa_off % OTA_PAGE_SIZE ||
       flash_area_align(image_area) != 4 || flash_area_align(journal_area) != 4) {
     return -EINVAL;
