@@ -6,11 +6,11 @@ manifest:
     - name: nrf
       repo-path: sdk-nrf
       remote: ncs
-      revision: b20f8619ba9a5530f8c34b0a130d829947cfe55d # v3.4.1
+      revision: 6df3695c42f7e3d0ae1d1a2632b3754c49e934f8 # v3.4.3
       import: true
     - name: ncs-zigbee
       remote: ncs
-      revision: bc7863e99cbbe121d8755bc49586e977cd46d032 # v1.4.0
+      revision: a3e7d50f5988a670c12353e27e73ce7996dcd912 # v1.4.1
       import: true
   self:
     path: project

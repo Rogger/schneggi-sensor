@@ -42,12 +42,12 @@ flowchart LR
 
 ## Quick start
 
-Requires Nordic's `nrfutil` and a SEGGER J-Link on the board's 10-pin debug header (see the [flash adapter](hardware/flash_adapter) PCB). The firmware uses nRF Connect SDK 3.4.1 and Zigbee add-on 1.4.0.
+Requires Nordic's `nrfutil` and a SEGGER J-Link on the board's 10-pin debug header (see the [flash adapter](hardware/flash_adapter) PCB). The firmware uses nRF Connect SDK 3.4.3 and Zigbee add-on 1.4.1.
 
 ```bash
 nrfutil install toolchain-manager device
-nrfutil toolchain-manager install --ncs-version v3.4.1 --install-dir "$HOME/ncs"
-nrfutil toolchain-manager launch --ncs-version v3.4.1 --install-dir "$HOME/ncs" -- west init -l .
+nrfutil toolchain-manager install --ncs-version v3.4.3 --install-dir "$HOME/ncs"
+nrfutil toolchain-manager launch --ncs-version v3.4.3 --install-dir "$HOME/ncs" -- west init -l .
 make west-update
 make build-debug OTA_ALLOW_TEST_KEY=ON && make flash-debug SNR=<your_jlink_serial>
 make test
@@ -71,7 +71,7 @@ See [build.md](docs/build.md) for workspace options, overrides and test coverage
 | 📡 | [Zigbee endpoints and reporting](docs/zigbee-reporting.md) | Endpoints, reporting configuration |
 | 🔋 | [Battery power management](docs/power.md) | I2C power management, rejoin backoff, battery sampling |
 | 🩺 | [Reset diagnostics](docs/diagnostics.md) | Reading the reset cause from Home Assistant |
-| 🧱 | [SDK 3.4.1 migration](docs/sdk-upgrade.md) | Upgrade notes |
+| 🧱 | [SDK 3.4.3 migration](docs/sdk-upgrade.md) | Upgrade notes |
 
 ## Hardware
 
@@ -87,7 +87,7 @@ The renders are generated from the KiCad boards and case STLs with `uv run scrip
 
 - PCB design inspired by [Getting Started With nRF52 MCU in a PCB](https://resources.altium.com/p/getting-started-nrf52-mcu-pcb#getting-started-schematics)
 - [zigbee-plant-sensor](https://github.com/stanvn/zigbee-plant-sensor) and [b-parasite](https://github.com/rbaron/b-parasite) are great starting points
-- [Zephyr SCD4X driver](https://github.com/nrfconnect/sdk-zephyr/tree/ncs-v3.4.1/drivers/sensor/sensirion/scd4x)
+- [Zephyr SCD4X driver](https://github.com/nrfconnect/sdk-zephyr/tree/ncs-v3.4.3/drivers/sensor/sensirion/scd4x)
 - [nRF Sniffer](https://developer.nordicsemi.com/nRF_Connect_SDK/doc/latest/nrf/protocols/zigbee/tools.html) with [Wireshark](https://www.wireshark.org) for debugging Zigbee traffic
 - [Zigbee specification R22](https://csa-iot.org/wp-content/uploads/2022/01/docs-05-3474-22-0csg-zigbee-specification-1.pdf) and [Zigbee Cluster Library R8](https://zigbeealliance.org/wp-content/uploads/2021/10/07-5123-08-Zigbee-Cluster-Library.pdf)
 
