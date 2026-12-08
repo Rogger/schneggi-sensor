@@ -4,7 +4,7 @@
 #include <string.h>
 #include "app_ota_transfer.h"
 
-static uint8_t journal[OTA_PAGE_SIZE], image[0x75000];
+static uint8_t journal[OTA_PAGE_SIZE], image[OTA_SLOT_SIZE];
 static uint8_t package[OTA_IMAGE_CAPACITY + OTA_PREFIX_MAX];
 static struct ota_image_id id;
 static unsigned int operations, fail_operation;
@@ -105,7 +105,7 @@ static void finish(void)
   assert(ota_transfer_check() == 0);
   assert(ota_transfer_check() == 0);
   assert(!memcmp(image, package + prefix_size, id.file_size - prefix_size));
-  for (uint32_t i = 0x74000; i < sizeof(image); i++) { assert(image[i] == 0xff); }
+  for (uint32_t i = OTA_TRAILER_OFFSET; i < sizeof(image); i++) { assert(image[i] == 0xff); }
 }
 
 int main(int argc, char **argv)
@@ -165,6 +165,19 @@ int main(int argc, char **argv)
   assert(ota_transfer_start(&storage, &id) == 0);
   assert(feed_until(prefix_size + 1, 64) == 0);
   assert(ota_transfer_offset() == prefix_size + 8192);
+  finish();
+
+  /* Page-aligned images never checkpoint the final page, so resume always
+   * leaves at least one page for ZBOSS's normal end-of-file path. */
+  fixture(4096, false);
+  assert(ota_transfer_start(&storage, &id) == 0);
+  finish();
+  assert(restart() == prefix_size);
+  finish();
+  fixture(8192, false);
+  assert(ota_transfer_start(&storage, &id) == 0);
+  finish();
+  assert(restart() == prefix_size + 4096);
   finish();
 
   /* Every mutating operation can fail before or halfway through a write/erase.

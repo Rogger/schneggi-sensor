@@ -220,12 +220,13 @@ MCUboot requests a trial boot. New downloads and image blocks are rejected until
 the running image is confirmed, protecting the previous firmware in the secondary
 slot. A later OTA query can retry after confirmation. Ten seconds after Zigbee
 stack startup, the application confirms the candidate only if required peripheral
-devices are ready, plus battery-monitor initialization on non-CO2 firmware.
-This is a local startup check, not a test of successful sensor conversions or
-coordinator reachability. Failure reboots without confirmation so MCUboot can
-revert. A 15-minute hardware watchdog is fed by the Zigbee scheduler every 5
-minutes in steady state to recover from a hang; MCUboot feeds it during swaps.
-A fault after confirmation does not automatically
+devices are ready, plus battery-monitor initialization on non-CO2 firmware or
+SCD40 calibration and a valid first CO2 sample on CO2 firmware. This is a local
+startup check and does not require coordinator reachability. Failure reboots
+without confirmation so MCUboot can revert. A 15-minute hardware watchdog is
+fed by the Zigbee scheduler every 5 minutes in steady state to recover from a
+hang; MCUboot feeds it during swaps. A fault after confirmation does not
+automatically
 restore the old application.
 
 The health alarm wakes the battery variant every 5 minutes, and its watchdog

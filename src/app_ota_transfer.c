@@ -125,7 +125,7 @@ static int load_progress(void)
     if (point.commit == COMMITTED &&
         point.crc == crc32(0, &point, offsetof(struct checkpoint, crc)) &&
         point.bytes > saved_bytes && point.bytes % OTA_PAGE_SIZE == 0 &&
-        point.bytes <= saved.image_size) {
+        point.bytes < saved.image_size) {
       saved_bytes = point.bytes;
       saved_crc = point.data_crc;
     }
@@ -157,7 +157,7 @@ int ota_transfer_start(const struct ota_storage *storage, const struct ota_image
   int err = ota_transfer_init(storage);
   if (err) { return err; }
   if (!id ||
-      id->file_size < 94 || id->file_size > OTA_IMAGE_CAPACITY + OTA_PREFIX_MAX) {
+      id->file_size < OTA_FILE_SIZE_MIN || id->file_size > OTA_FILE_SIZE_MAX) {
     return -EINVAL;
   }
   memset(&header, 0, sizeof(header));
@@ -185,7 +185,7 @@ static int prepare_image(void)
   saved_bytes = 0;
   int err = store->erase(true, 0, OTA_PAGE_SIZE);
   /* Remove any stale MCUboot upgrade trailer before changing slot contents. */
-  if (!err) { err = store->erase(false, 0x74000, OTA_PAGE_SIZE); }
+  if (!err) { err = store->erase(false, OTA_TRAILER_OFFSET, OTA_PAGE_SIZE); }
   header.crc = crc32(0, &header, offsetof(struct journal_header, crc));
   header.commit = COMMITTED;
   if (!err) { err = committed_write(0, &header, sizeof(header)); }
@@ -244,7 +244,9 @@ static int receive_data(uint32_t offset, const uint8_t *data, size_t size)
             header.id.version) { return -EINVAL; }
     }
     if (page_fill == OTA_PAGE_SIZE) {
-      int err = flush_page(true);
+      /* Never checkpoint the final page of a page-aligned image, so resume
+       * always leaves at least one page for ZBOSS's normal end-of-file path. */
+      int err = flush_page(image_bytes < header.image_size);
       if (err) { return err; }
       page_fill = 0;
     }
