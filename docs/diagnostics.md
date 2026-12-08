@@ -18,7 +18,7 @@ Basic → location_desc → Read attribute**.
 | Text | Cause |
 | --- | --- |
 | `power` | Power-on or brownout (counter restarts at 0) |
-| `wdt` | Hardware watchdog: the Zigbee scheduler stalled for 120 s |
+| `wdt` | Hardware watchdog: the Zigbee scheduler stalled for 15 min |
 | `lockup` | CPU lockup |
 | `pin` | Reset pin or programmer |
 | `debug` | Debugger reset |

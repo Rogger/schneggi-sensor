@@ -8,3 +8,6 @@ CONFIG_ARM_MPU=y
 CONFIG_GPIO=y
 
 CONFIG_PINCTRL=y
+
+# Use the onboard 32.768 kHz crystal (X2) instead of the internal RC oscillator
+CONFIG_CLOCK_CONTROL_NRF_K32SRC_XTAL=y

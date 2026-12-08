@@ -74,7 +74,6 @@
 		group1 {
 			psels = <NRF_PSEL(TWIM_SDA, 0, 30)>,
 					<NRF_PSEL(TWIM_SCL, 0, 31)>;
-			bias-pull-up;
 		};
 	};
 	i2c1_sleep: i2c1_sleep {
@@ -113,5 +112,13 @@
 };
 
 &led1 {
+	status = "disabled";
+};
+
+&usbd {
+	status = "disabled";
+};
+
+&button0 {
 	status = "disabled";
 };

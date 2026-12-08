@@ -39,6 +39,11 @@ static uint16_t abs_diff_s16(int16_t left, int16_t right)
 	return left >= right ? (uint16_t)(left - right) : (uint16_t)(right - left);
 }
 
+bool app_should_sample_sensors(bool joined, bool has_initial_sample)
+{
+	return joined || !has_initial_sample;
+}
+
 bool app_report_due_s16(bool valid,
 			int16_t previous_value,
 			uint32_t previous_cycle,

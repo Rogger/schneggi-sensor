@@ -9,6 +9,7 @@
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/pm/device_runtime.h>
+#include "app_measurement_logic.h"
 #include "app_environment.h"
 #include "app_scd4x.h"
 #include "app_battery.h"
@@ -521,16 +522,18 @@ static void update_sensor_values(uint32_t current_cycle)
 }
 
 static uint32_t measurement_cycles = 0;
+static bool initial_sample_done;
 
 static void sensor_loop(zb_bufid_t bufid)
 {
 	ZVUNUSED(bufid);
 	uint32_t current_cycle = measurement_cycles++;
+	bool joined = ZB_JOINED();
 
 #if APP_HAS_SCD4X
-	LOG_DBG("-- Loop %" PRIu32 " (%s)--", current_cycle, ZB_JOINED() ? "Connected" : "Disconnected");
+	LOG_DBG("-- Loop %" PRIu32 " (%s)--", current_cycle, joined ? "Connected" : "Disconnected");
 #else
-	LOG_DBG("-- Loop %" PRIu32 " / %" PRIu32 " (%s)--", current_cycle, BATTERY_SLEEP_CYCLES, ZB_JOINED() ? "Connected" : "Disconnected");
+	LOG_DBG("-- Loop %" PRIu32 " / %" PRIu32 " (%s)--", current_cycle, BATTERY_SLEEP_CYCLES, joined ? "Connected" : "Disconnected");
 #endif
 
 	if (app_alarm_replace(sensor_loop, 0, SLEEP_INTERVAL_SECONDS * 1000U) != RET_OK)
@@ -539,6 +542,13 @@ static void sensor_loop(zb_bufid_t bufid)
 		app_reboot(APP_REBOOT_SENSOR_ALARM);
 		return;
 	}
+
+	if (!app_should_sample_sensors(joined, initial_sample_done))
+	{
+		LOG_DBG("Disconnected; skipping periodic sensor sampling");
+		return;
+	}
+	initial_sample_done = true;
 
 	/* Before publishing, so new values never go out through a broken slot. */
 	app_reporting_repair(&device_ctx);
