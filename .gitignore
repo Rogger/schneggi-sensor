@@ -8,11 +8,17 @@ build_*/
 local.mk
 __pycache__/
 
-# Local Codex state
+# Local AI/tool state
 .codex
+.claude/
+.backplane/
 
-# KiCad temporary lock files
+# KiCad temporary, cache, backup, and generated report files
 *.lck
-
-# Local KiCad backup archives/directories
 *-backups/
+fp-info-cache
+*.kicad_prl
+*.bak
+*-bak
+*_old
+*.rpt
