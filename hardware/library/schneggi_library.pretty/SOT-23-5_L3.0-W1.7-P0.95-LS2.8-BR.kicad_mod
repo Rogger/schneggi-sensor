@@ -30,7 +30,7 @@
   (pad "3" smd rect (at 1.3 -0.95) (size 1 0.6) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp 2aaf028c-897f-42f5-8620-c08348e973d8))
   (pad "4" smd rect (at -1.3 -0.95) (size 1 0.6) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp ac41ed7a-e986-4466-ba84-c85dd8f5bb20))
   (pad "5" smd rect (at -1.3 0.95) (size 1 0.6) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp b3276e08-3030-4b50-bf79-fad51cd75164))
-  (model "/home/michael/Documents/KiCad/E73-2G4M08S1C-52840_kicad7/schneggi_library.3dshapes/SOT-23-5_L2.9-W1.6-H1.1-LS2.8-P0.95.wrl"
+  (model "${KIPRJMOD}/../library/schneggi_library.3dshapes/SOT-23-5_L2.9-W1.6-H1.1-LS2.8-P0.95.wrl"
     (offset (xyz -0.02 0.02 -0))
     (scale (xyz 1 1 1))
     (rotate (xyz 0 0 180))

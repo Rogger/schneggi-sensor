@@ -20,5 +20,5 @@ fp-info-cache
 *.kicad_prl
 *.bak
 *-bak
-*_old
+*.kicad_*_old
 *.rpt
