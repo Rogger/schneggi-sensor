@@ -85,28 +85,28 @@ build: check prepare-build-cache
 		-DDTC_OVERLAY_FILE="$(OVERLAY)"
 
 build-debug:
-	@$(MAKE) --no-print-directory build \
-		BUILD_DIR=build_debug \
+	@BUILD_DIR=build_debug \
 		EXTRA_CONF_FILE=prj_debug_no_scd4x.conf \
-		OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay'
+		OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay' \
+		$(MAKE) --no-print-directory build
 
 build-debug-co2:
-	@$(MAKE) --no-print-directory build \
-		BUILD_DIR=build_debug_co2 \
+	@BUILD_DIR=build_debug_co2 \
 		EXTRA_CONF_FILE=prj_debug.conf \
-		OVERLAY='boards/schneggi_sensor.overlay'
+		OVERLAY='boards/schneggi_sensor.overlay' \
+		$(MAKE) --no-print-directory build
 
 build-production:
-	@$(MAKE) --no-print-directory build \
-		BUILD_DIR=build_production \
+	@BUILD_DIR=build_production \
 		EXTRA_CONF_FILE=prj_production_no_scd4x.conf \
-		OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay'
+		OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay' \
+		$(MAKE) --no-print-directory build
 
 build-production-co2:
-	@$(MAKE) --no-print-directory build \
-		BUILD_DIR=build_production_co2 \
+	@BUILD_DIR=build_production_co2 \
 		EXTRA_CONF_FILE=prj_production.conf \
-		OVERLAY='boards/schneggi_sensor.overlay'
+		OVERLAY='boards/schneggi_sensor.overlay' \
+		$(MAKE) --no-print-directory build
 
 test:
 	@python3 -m unittest discover -s tests -p 'test_*.py'
@@ -160,13 +160,13 @@ erase-and-flash: erase
 	@$(MAKE) flash
 
 flash-debug:
-	@$(MAKE) --no-print-directory flash BUILD_DIR=build_debug
+	@BUILD_DIR=build_debug $(MAKE) --no-print-directory flash
 
 flash-debug-co2:
-	@$(MAKE) --no-print-directory flash BUILD_DIR=build_debug_co2
+	@BUILD_DIR=build_debug_co2 $(MAKE) --no-print-directory flash
 
 flash-production:
-	@$(MAKE) --no-print-directory flash BUILD_DIR=build_production
+	@BUILD_DIR=build_production $(MAKE) --no-print-directory flash
 
 flash-production-co2:
-	@$(MAKE) --no-print-directory flash BUILD_DIR=build_production_co2
+	@BUILD_DIR=build_production_co2 $(MAKE) --no-print-directory flash
