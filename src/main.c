@@ -4,7 +4,6 @@
 #include <zephyr/types.h>
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
-#include <zephyr/dfu/mcuboot.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/gpio.h>
@@ -513,6 +512,9 @@ static void update_sensor_values(uint32_t current_cycle)
 	}
 
 #if APP_HAS_SCD4X
+	if (!atomic_get(&scd_ready)) {
+		init_scd4x_device(false);
+	}
 	if (atomic_get(&scd_ready)) {
 		app_scd4x_update(&scd_temperature, scd, SCHNEGGI_ENDPOINT,
 				SCHNEGGI_SCD4X_TEMPERATURE_ENDPOINT,
@@ -609,11 +611,12 @@ int main(void)
 	init_shtc3_device();
 
 #if APP_HAS_SCD4X
-	const bool image_confirmed = boot_is_img_confirmed();
-	if (!image_confirmed) {
-		/* A trial image needs a valid sample before the stack can confirm it. */
-		init_scd4x_device(false);
-	}
+	/* Always initialize SCD40 before zigbee_enable(): on USB CO2 builds
+	 * rx_on_when_idle is true so the higher-priority ZBOSS thread starves
+	 * main() once started. If startup fails on a confirmed image,
+	 * update_sensor_values() retries on the ZBOSS thread.
+	 */
+	init_scd4x_device(false);
 #else
 	LOG_INF("SCD4X disabled by devicetree");
 #endif
@@ -689,18 +692,6 @@ int main(void)
 	zigbee_enable();
 
 	LOG_INF("Schneggi sensor started");
-
-#if APP_HAS_SCD4X
-	if (image_confirmed) {
-		/* Keep sensor startup waits on the main thread. Zigbee can service
-		 * the watchdog and report SHTC3 measurements while the SCD40 recovers.
-		 */
-		init_scd4x_device(true);
-		if (atomic_get(&scd_ready) && ZB_SCHEDULE_APP_CALLBACK(sensor_loop, 0) != RET_OK) {
-			LOG_WRN("Unable to request an immediate SCD40 report");
-		}
-	}
-#endif
 
 	k_sleep(K_FOREVER);
 

@@ -18,9 +18,10 @@ Nordic toolchain; the Makefile reads `toolchains.json` to select it.
   or first-sample failure prevents trial-image confirmation. Each attempt polls
   the sensor's data-ready status with CRC validation and a ten-second timeout,
   then fetches the first measurement through the native driver before exposing
-  its cache. Confirmed firmware starts Zigbee first and retries calibration and
-  first-sample acquisition on the main thread with a 30-second delay between
-  failed attempts.
+  its cache. Startup initializes the SCD40 before starting Zigbee on every boot
+  (since the higher-priority ZBOSS thread keeps the receiver on and starves the
+  main thread); if startup fails on a confirmed image, periodic sensor cycles
+  retry initialization on the ZBOSS thread.
   See SCD4x datasheet sections 3.6.2 and 3.9.2 in the
   [Sensirion datasheet](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf).
 - MCUboot keeps ECDSA P-256 signing and swap using move. The fixed flash layout
