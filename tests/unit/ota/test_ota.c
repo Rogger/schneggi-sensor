@@ -157,6 +157,15 @@ int main(void)
   assert(POLL_IS(100));
   command(ZB_ZCL_OTA_UPGRADE_STATUS_START, ZB_ZCL_OTA_UPGRADE_STATUS_BUSY);
   assert(downloading && pending_download);
+  /* An invalid second START must not disturb an active download session. */
+  test_cb.device_cb_id = ZB_ZCL_OTA_UPGRADE_VALUE_CB_ID;
+  test_cb.cb_param.ota_value_param.upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_START;
+  test_cb.cb_param.ota_value_param.upgrade.start.manufacturer = 0x1234;
+  test_cb.cb_param.ota_value_param.upgrade.start.image_type = CONFIG_ZIGBEE_FOTA_IMAGE_TYPE;
+  test_cb.cb_param.ota_value_param.upgrade.start.file_length = 12001;
+  registered_zcl(1);
+  assert(test_cb.cb_param.ota_value_param.upgrade_status == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT);
+  assert(downloading && pending_download && POLL_IS(100));
   command(ZB_ZCL_OTA_UPGRADE_STATUS_RECEIVE, ZB_ZCL_OTA_UPGRADE_STATUS_ERROR);
   assert(!downloading && !pending_download && POLL_IS(60000));
   command(ZB_ZCL_OTA_UPGRADE_STATUS_START, ZB_ZCL_OTA_UPGRADE_STATUS_OK);

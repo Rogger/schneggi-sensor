@@ -223,7 +223,7 @@ ZB_ZCL_DECLARE_POWER_CONFIG_BATTERY_ATTRIB_LIST_EXT(
 #else
 #define SCHNEGGI_EXTRA_CLUSTER POWER_CONFIG
 #define SCHNEGGI_EXTRA_ATTR_LIST power_config_attr_list
-#define SCHNEGGI_EXTRA_REPORT_COUNT ZB_ZCL_POWER_CONFIG_REPORT_ATTR_COUNT
+#define SCHNEGGI_EXTRA_REPORT_COUNT (ZB_ZCL_POWER_CONFIG_REPORT_ATTR_COUNT + 1)
 #define SCHNEGGI_DEVICE_VERSION 1
 #endif
 
@@ -652,6 +652,22 @@ int main(void)
 #endif
 
 	ZB_AF_REGISTER_DEVICE_CTX(&device_ctx);
+
+#if !APP_HAS_SCD4X
+	{
+		/* ZBOSS declares battery_voltage read-only without reporting access.
+		 * Enable reporting so ZHA can configure automatic voltage reports.
+		 */
+		zb_zcl_attr_t *voltage_attr = zb_zcl_get_attr_desc_a(
+			SCHNEGGI_ENDPOINT,
+			ZB_ZCL_CLUSTER_ID_POWER_CONFIG,
+			ZB_ZCL_CLUSTER_SERVER_ROLE,
+			ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID);
+		if (voltage_attr != NULL) {
+			voltage_attr->access |= ZB_ZCL_ATTR_ACCESS_REPORTING;
+		}
+	}
+#endif
 
 	init_clusters_attr();
 

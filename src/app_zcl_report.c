@@ -1,5 +1,6 @@
 #include "app_zcl_report.h"
 
+#include <math.h>
 #include <stddef.h>
 
 #include <zcl/zb_zcl_power_config.h>
@@ -50,6 +51,20 @@ zb_zcl_status_t app_zcl_report_humidity(zb_uint8_t endpoint, uint16_t centi_perc
 
 zb_zcl_status_t app_zcl_report_co2_fraction(zb_uint8_t endpoint, float fraction)
 {
+	/* ZBOSS restores NVRAM reporting slots with reported_value = 0xFFFFFFFF
+	 * (NaN for float). Without ZB_ZCL_REPORT_IS_FIRST, every delta check
+	 * compares NaN >= delta (always false) and suppresses CO2 reports.
+	 */
+	zb_zcl_reporting_info_t *info = zb_zcl_find_reporting_info_manuf(
+		endpoint, ZB_ZCL_CLUSTER_ID_CONCENTRATION_MEASUREMENT,
+		ZB_ZCL_CLUSTER_SERVER_ROLE, ZB_ZCL_ATTR_CONCENTRATION_MEASUREMENT_VALUE_ID,
+		ZB_ZCL_NON_MANUFACTURER_SPECIFIC);
+	if (info != NULL &&
+	    info->direction == ZB_ZCL_CONFIGURE_REPORTING_SEND_REPORT &&
+	    isnan(info->u.send_info.reported_value.single)) {
+		ZB_ZCL_SET_REPORTING_FLAG(info, ZB_ZCL_REPORT_IS_FIRST);
+	}
+
 	return zb_zcl_set_attr_val(endpoint,
 				   ZB_ZCL_CLUSTER_ID_CONCENTRATION_MEASUREMENT,
 				   ZB_ZCL_CLUSTER_SERVER_ROLE,

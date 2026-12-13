@@ -31,6 +31,13 @@ enum app_reporting_action app_reporting_slot_action(zb_uint8_t endpoint_id,
 		return APP_REPORTING_RELEASE;
 	}
 	if (slot->manuf_code == ZB_ZCL_NON_MANUFACTURER_SPECIFIC) {
+		/* Keep the first valid standard slot; release later duplicates. */
+		for (size_t i = 0; i < index; i++) {
+			if (is_send_slot(&slots[i]) && same_attribute(&slots[i], slot) &&
+			    slots[i].manuf_code == ZB_ZCL_NON_MANUFACTURER_SPECIFIC) {
+				return APP_REPORTING_RELEASE;
+			}
+		}
 		return APP_REPORTING_KEEP;
 	}
 	/* A valid slot for the same attribute already reports it. */
@@ -57,6 +64,13 @@ static bool standard_attr_exists(zb_uint8_t ep, zb_uint16_t cluster_id,
 {
 	return zb_zcl_get_attr_desc_manuf_a(ep, cluster_id, cluster_role, attr_id,
 					    ZB_ZCL_NON_MANUFACTURER_SPECIFIC) != NULL;
+}
+
+static bool nvram_sync_pending;
+
+void app_reporting_repair_reset_state(void)
+{
+	nvram_sync_pending = false;
 }
 
 unsigned int app_reporting_repair(const zb_af_device_ctx_t *device)
@@ -86,8 +100,15 @@ unsigned int app_reporting_repair(const zb_af_device_ctx_t *device)
 		}
 	}
 
-	if (changed > 0U && zb_nvram_write_dataset(ZB_NVRAM_ZCL_REPORTING_DATA) != RET_OK) {
-		LOG_WRN("Could not persist repaired reporting slots");
+	if (changed > 0U) {
+		nvram_sync_pending = true;
+	}
+	if (nvram_sync_pending) {
+		if (zb_nvram_write_dataset(ZB_NVRAM_ZCL_REPORTING_DATA) == RET_OK) {
+			nvram_sync_pending = false;
+		} else {
+			LOG_WRN("Could not persist repaired reporting slots");
+		}
 	}
 	return changed;
 }

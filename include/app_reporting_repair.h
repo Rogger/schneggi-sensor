@@ -36,5 +36,6 @@ void app_reporting_apply(zb_zcl_reporting_info_t *slot, enum app_reporting_actio
  * change. Returns the number of slots changed.
  */
 unsigned int app_reporting_repair(const zb_af_device_ctx_t *device);
+void app_reporting_repair_reset_state(void);
 
 #endif /* APP_REPORTING_REPAIR_H_ */

@@ -164,6 +164,7 @@ static void test_co2_mapping(void)
 	const zb_zcl_status_t status = 0x44U;
 
 	reset_mock(status);
+	reporting_info_present = false;
 
 	assert(app_zcl_report_co2_fraction(endpoint, value) == status);
 	assert_common_mapping(endpoint,
@@ -171,6 +172,28 @@ static void test_co2_mapping(void)
 			      ZB_ZCL_ATTR_CONCENTRATION_MEASUREMENT_VALUE_ID);
 	assert(last_call.value_size == sizeof(value));
 	assert(captured_float() == value);
+}
+
+static void test_co2_nan_reported_value_sets_first_report_flag(void)
+{
+	const zb_uint8_t endpoint = 1U;
+
+	memset(&reporting_info, 0, sizeof(reporting_info));
+	reporting_info_present = true;
+	reporting_info.direction = ZB_ZCL_CONFIGURE_REPORTING_SEND_REPORT;
+	/* ZBOSS initializes restored NVRAM reporting slots with 0xFFFFFFFF (NaN). */
+	reporting_info.u.send_info.reported_value.u32 = 0xFFFFFFFFU;
+
+	reset_mock(ZB_ZCL_STATUS_SUCCESS);
+	assert(app_zcl_report_co2_fraction(endpoint, 0.0004f) == ZB_ZCL_STATUS_SUCCESS);
+	assert((reporting_info.flags & ZB_ZCL_REPORT_IS_FIRST) != 0U);
+
+	/* Once a real value has been reported, leave flags untouched. */
+	reporting_info.flags = 0U;
+	reporting_info.u.send_info.reported_value.single = 0.0004f;
+	assert(app_zcl_report_co2_fraction(endpoint, 0.0014f) == ZB_ZCL_STATUS_SUCCESS);
+	assert((reporting_info.flags & ZB_ZCL_REPORT_IS_FIRST) == 0U);
+	reporting_info_present = false;
 }
 
 static void test_battery_voltage_mapping(void)
@@ -264,6 +287,7 @@ int main(void)
 	test_temperature_mapping();
 	test_humidity_mapping();
 	test_co2_mapping();
+	test_co2_nan_reported_value_sets_first_report_flag();
 	test_battery_voltage_mapping();
 	test_battery_percentage_mapping();
 	test_custom_reporting_detection_and_reset();

@@ -240,8 +240,9 @@ static void zcl_callback(zb_bufid_t bufid)
         response_timeout(0);
       }
     }
-  } else if (result == ZB_ZCL_OTA_UPGRADE_STATUS_ERROR ||
-             result == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT) {
+  } else if ((!downloading || status != ZB_ZCL_OTA_UPGRADE_STATUS_START) &&
+             (result == ZB_ZCL_OTA_UPGRADE_STATUS_ERROR ||
+              result == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT)) {
     end_download();
   }
 }

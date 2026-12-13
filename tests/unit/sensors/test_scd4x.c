@@ -164,7 +164,8 @@ zb_zcl_reporting_info_t *zb_zcl_find_reporting_info_manuf(
 {
 	assert((ep == 1 || ep == 2) && role == ZB_ZCL_CLUSTER_SERVER_ROLE && attr == 0);
 	assert(manuf == ZB_ZCL_NON_MANUFACTURER_SPECIFIC);
-	if (cluster == ZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT) {
+	if (cluster == ZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT ||
+	    cluster == ZB_ZCL_CLUSTER_ID_CONCENTRATION_MEASUREMENT) {
 		assert(ep == 1);
 		return NULL;
 	}

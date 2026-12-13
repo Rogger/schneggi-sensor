@@ -59,6 +59,7 @@ static void reset(void)
 {
 	nvram_writes = 0;
 	nvram_result = RET_OK;
+	app_reporting_repair_reset_state();
 }
 
 static void test_field_slot_with_manufacturer_zero_is_normalized(void)
@@ -129,7 +130,7 @@ static void test_slot_with_mismatched_endpoint_is_released(void)
 	assert(ep2[0].flags == 0 && nvram_writes == 1);
 }
 
-static void test_failed_persist_still_repairs_in_memory(void)
+static void test_failed_persist_still_repairs_in_memory_and_retries(void)
 {
 	zb_zcl_reporting_info_t ep2[] = {slot(2, TEMP, 0x1234U)};
 
@@ -137,6 +138,27 @@ static void test_failed_persist_still_repairs_in_memory(void)
 	nvram_result = RET_ERROR;
 	assert(repair(NULL, 0, ep2, 1) == 1);
 	assert(ep2[0].manuf_code == ZB_ZCL_NON_MANUFACTURER_SPECIFIC && nvram_writes == 1);
+
+	/* Subsequent cycle retries persistence even with zero new slot changes. */
+	assert(repair(NULL, 0, ep2, 1) == 0 && nvram_writes == 2);
+	nvram_result = RET_OK;
+	assert(repair(NULL, 0, ep2, 1) == 0 && nvram_writes == 3);
+	/* Once persisted, later cycles do not write NVRAM again. */
+	assert(repair(NULL, 0, ep2, 1) == 0 && nvram_writes == 3);
+}
+
+static void test_duplicate_standard_slots_release_later_copies(void)
+{
+	zb_zcl_reporting_info_t ep1[] = {
+		slot(1, TEMP, ZB_ZCL_NON_MANUFACTURER_SPECIFIC),
+		slot(1, TEMP, ZB_ZCL_NON_MANUFACTURER_SPECIFIC),
+	};
+
+	reset();
+	assert(repair(ep1, 2, NULL, 0) == 1);
+	assert(ep1[0].flags == (BUSY | ZB_ZCL_REPORT_ATTR));
+	assert(ep1[1].flags == 0);
+	assert(nvram_writes == 1);
 }
 
 int main(void)
@@ -146,6 +168,7 @@ int main(void)
 	test_slots_for_missing_attributes_are_released();
 	test_duplicate_of_valid_slot_is_released();
 	test_slot_with_mismatched_endpoint_is_released();
-	test_failed_persist_still_repairs_in_memory();
+	test_failed_persist_still_repairs_in_memory_and_retries();
+	test_duplicate_standard_slots_release_later_copies();
 	return 0;
 }
