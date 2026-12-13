@@ -84,29 +84,31 @@ build: check prepare-build-cache
 		$(if $(strip $(EXTRA_CONF_FILE)),-DEXTRA_CONF_FILE="$(EXTRA_CONF_FILE)") \
 		-DDTC_OVERLAY_FILE="$(OVERLAY)"
 
+PROFILE_ARG = $(if $(filter command line,$(origin $(1))),,$(1)='$(2)')
+
 build-debug:
-	@BUILD_DIR=build_debug \
-		EXTRA_CONF_FILE=prj_debug_no_scd4x.conf \
-		OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay' \
-		$(MAKE) --no-print-directory build
+	@$(MAKE) --no-print-directory build \
+		$(call PROFILE_ARG,BUILD_DIR,build_debug) \
+		$(call PROFILE_ARG,EXTRA_CONF_FILE,prj_debug_no_scd4x.conf) \
+		$(call PROFILE_ARG,OVERLAY,boards/schneggi_sensor.overlay;boards/no_scd4x.overlay)
 
 build-debug-co2:
-	@BUILD_DIR=build_debug_co2 \
-		EXTRA_CONF_FILE=prj_debug.conf \
-		OVERLAY='boards/schneggi_sensor.overlay' \
-		$(MAKE) --no-print-directory build
+	@$(MAKE) --no-print-directory build \
+		$(call PROFILE_ARG,BUILD_DIR,build_debug_co2) \
+		$(call PROFILE_ARG,EXTRA_CONF_FILE,prj_debug.conf) \
+		$(call PROFILE_ARG,OVERLAY,boards/schneggi_sensor.overlay)
 
 build-production:
-	@BUILD_DIR=build_production \
-		EXTRA_CONF_FILE=prj_production_no_scd4x.conf \
-		OVERLAY='boards/schneggi_sensor.overlay;boards/no_scd4x.overlay' \
-		$(MAKE) --no-print-directory build
+	@$(MAKE) --no-print-directory build \
+		$(call PROFILE_ARG,BUILD_DIR,build_production) \
+		$(call PROFILE_ARG,EXTRA_CONF_FILE,prj_production_no_scd4x.conf) \
+		$(call PROFILE_ARG,OVERLAY,boards/schneggi_sensor.overlay;boards/no_scd4x.overlay)
 
 build-production-co2:
-	@BUILD_DIR=build_production_co2 \
-		EXTRA_CONF_FILE=prj_production.conf \
-		OVERLAY='boards/schneggi_sensor.overlay' \
-		$(MAKE) --no-print-directory build
+	@$(MAKE) --no-print-directory build \
+		$(call PROFILE_ARG,BUILD_DIR,build_production_co2) \
+		$(call PROFILE_ARG,EXTRA_CONF_FILE,prj_production.conf) \
+		$(call PROFILE_ARG,OVERLAY,boards/schneggi_sensor.overlay)
 
 test:
 	@python3 -m unittest discover -s tests -p 'test_*.py'
@@ -160,13 +162,13 @@ erase-and-flash: erase
 	@$(MAKE) flash
 
 flash-debug:
-	@BUILD_DIR=build_debug $(MAKE) --no-print-directory flash
+	@$(MAKE) --no-print-directory flash $(call PROFILE_ARG,BUILD_DIR,build_debug)
 
 flash-debug-co2:
-	@BUILD_DIR=build_debug_co2 $(MAKE) --no-print-directory flash
+	@$(MAKE) --no-print-directory flash $(call PROFILE_ARG,BUILD_DIR,build_debug_co2)
 
 flash-production:
-	@BUILD_DIR=build_production $(MAKE) --no-print-directory flash
+	@$(MAKE) --no-print-directory flash $(call PROFILE_ARG,BUILD_DIR,build_production)
 
 flash-production-co2:
-	@BUILD_DIR=build_production_co2 $(MAKE) --no-print-directory flash
+	@$(MAKE) --no-print-directory flash $(call PROFILE_ARG,BUILD_DIR,build_production_co2)
