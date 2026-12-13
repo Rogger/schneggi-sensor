@@ -71,10 +71,12 @@ Validate on one battery device and one USB CO2 device before rollout:
 4. Measure idle current without the debugger, including after leave/rejoin and
    failed steering. Check long polling, sensor-bus suspend, and battery reporting.
 
-The new ZBOSS migrates its NVRAM format on first startup. Retaining the flash
-addresses prevents relocation, but does not prove that reverting to the old
-stack can read the migrated data. Check pairing retention during rollback on
-the bench before relying on that recovery path.
+Upgrading directly from NCS 2.9.2 (`1.0.9` / `2.0.8`) with existing `zboss_nvram`
+triggers a BusFault in `ncs-zigbee 1.4.1` during NVRAM migration (null
+dereference when reading WWAH cluster `0xFC57` for dataset ID `0x15`). Erase
+`zboss_nvram` (`0xf7000–0xfefff`) or perform a full chip erase when moving from
+NCS 2.9.2 to NCS 3.4.3, then pair the sensor again in ZHA. Subsequent updates
+within NCS 3.4.3 retain pairing normally.
 
 ## Upstream references
 

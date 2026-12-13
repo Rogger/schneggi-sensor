@@ -9,7 +9,11 @@ disabled, and the board explicitly selects the onboard 32.768 kHz crystal
 
 In the non-CO2 production profile, Zigbee long polling runs every 5 minutes
 with a 15-minute keepalive timeout (within the 64-minute parent end-device
-aging timeout). The hardware watchdog uses a 15-minute timeout fed every
+aging timeout). After each successful join, rejoin, or reboot, sleepy devices
+hold a 1-second fast poll interval for 90 seconds before switching to the
+configured long poll interval so ZHA can finish interviews, cluster bindings,
+and `Configure Reporting` (or manual reconfigurations) without timing out. The
+hardware watchdog uses a 15-minute timeout fed every
 5 minutes in steady state (keeping a 10-second initial tick for prompt
 trial-image confirmation). After the initial boot measurement, periodic sensor
 and battery sampling are skipped while disconnected from the network. Sampling

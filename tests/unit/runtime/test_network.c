@@ -107,6 +107,7 @@ static void reset(void)
 {
 	app_state = (struct app_zigbee_state){0};
 	rejoin_state = (struct app_rejoin_state){0};
+	deferred_long_poll_ms = 0U;
 	memset(alarms, 0, sizeof(alarms));
 	schedule_failure = cancel_failure = NULL;
 	commission_calls = last_mode = reboots = restores = sleep_calls = poll_calls = 0;
@@ -152,10 +153,13 @@ static void test_rejoin_lifecycle(void)
 	signal(ZB_BDB_SIGNAL_STEERING, true);
 	assert(pending_count(start_network_steering) == 0 && !rejoin_state.procedure_started);
 	assert(pending_delay(sensor_callback) == 66);
-	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
-	/* A repeated join signal replaces, rather than duplicates, sampling. */
+	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS);
+	assert(pending_count(restore_long_poll_interval) == 1);
+	fire(restore_long_poll_interval);
+	assert(poll_calls == 2 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
+	/* A repeated join signal replaces, rather than duplicates, sampling and poll restore. */
 	signal(ZB_BDB_SIGNAL_DEVICE_REBOOT, true);
-	assert(pending_count(sensor_callback) == 1 && reboots == 0);
+	assert(pending_count(sensor_callback) == 1 && pending_count(restore_long_poll_interval) == 1 && reboots == 0);
 }
 
 static void test_rejected_commissioning_retries(void)
@@ -285,12 +289,16 @@ static void test_trust_center_rejoin(void)
 	assert(!rejoin_state.retry_pending && !rejoin_state.procedure_started);
 	assert(pending_count(start_network_steering) == 0);
 	assert(pending_delay(sensor_callback) == 66);
-	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
+	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS);
+	assert(pending_count(restore_long_poll_interval) == 1);
+	fire(restore_long_poll_interval);
+	assert(poll_calls == 2 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
 
 	/* A boot-time rejoin can emit both signals. Keep one measurement alarm. */
 	signal(ZB_BDB_SIGNAL_DEVICE_REBOOT, true);
 	signal(ZB_BDB_SIGNAL_TC_REJOIN_DONE, true);
-	assert(reboots == 0 && pending_count(sensor_callback) == 1);
+	assert(reboots == 0 && pending_count(sensor_callback) == 1 &&
+	       pending_count(restore_long_poll_interval) == 1);
 }
 
 static void test_commissioning_restores_configured_receiver(void)
@@ -315,6 +323,43 @@ static void test_commissioning_restores_configured_receiver(void)
 	assert(receiver_calls == 2);
 }
 
+static void test_post_join_fast_poll_window(void)
+{
+	/* Sleepy device keeps 1 s fast poll for 90 s, then restores long poll. */
+	reset();
+	start();
+	joined = true;
+	signal(ZB_BDB_SIGNAL_STEERING, true);
+	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS);
+	assert(pending_count(restore_long_poll_interval) == 1);
+	assert(pending_delay(restore_long_poll_interval) == 5860);
+	fire(restore_long_poll_interval);
+	assert(poll_calls == 2 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
+
+	/* Leaving the network cancels a pending long-poll restore timer. */
+	signal(ZB_BDB_SIGNAL_DEVICE_REBOOT, true);
+	assert(pending_count(restore_long_poll_interval) == 1);
+	joined = false;
+	signal(ZB_ZDO_SIGNAL_LEAVE, true);
+	assert(pending_count(restore_long_poll_interval) == 0);
+
+	/* Alarm exhaustion falls back to long poll immediately without rebooting. */
+	reset();
+	start();
+	schedule_failure = restore_long_poll_interval;
+	joined = true;
+	signal(ZB_BDB_SIGNAL_STEERING, true);
+	assert(reboots == 0 && pending_count(restore_long_poll_interval) == 0);
+	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
+
+	/* Non-sleepy (USB/CO2) devices set long poll directly with no timer. */
+	reset();
+	joined = true;
+	dispatch(ZB_BDB_SIGNAL_STEERING, true, false);
+	assert(pending_count(restore_long_poll_interval) == 0);
+	assert(poll_calls == 1 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
+}
+
 int main(void)
 {
 	test_rejoin_lifecycle();
@@ -327,5 +372,6 @@ int main(void)
 	test_sleep_respects_power_profile();
 	test_trust_center_rejoin();
 	test_commissioning_restores_configured_receiver();
+	test_post_join_fast_poll_window();
 	return 0;
 }

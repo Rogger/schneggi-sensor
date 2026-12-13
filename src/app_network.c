@@ -14,6 +14,40 @@ LOG_MODULE_REGISTER(app_network, LOG_LEVEL_INF);
 /* The signal handler and all callbacks run on the Zigbee thread. */
 static struct app_zigbee_state app_state;
 static struct app_rejoin_state rejoin_state;
+static uint32_t deferred_long_poll_ms;
+
+static void restore_long_poll_interval(zb_uint8_t param)
+{
+	ZVUNUSED(param);
+	app_ota_set_long_poll(deferred_long_poll_ms);
+	LOG_INF("Restored long poll interval to %" PRIu32 " ms", deferred_long_poll_ms);
+}
+
+static void apply_post_join_poll_interval(uint32_t target_ms, bool sleepy)
+{
+	if (!sleepy || target_ms <= APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS)
+	{
+		ZB_SCHEDULE_APP_ALARM_CANCEL(restore_long_poll_interval, ZB_ALARM_ALL_CB);
+		app_ota_set_long_poll(target_ms);
+		return;
+	}
+
+	deferred_long_poll_ms = target_ms;
+	if (app_alarm_replace(restore_long_poll_interval, 0,
+			      APP_ZIGBEE_JOIN_FAST_POLL_DURATION_MS) != RET_OK)
+	{
+		LOG_WRN("Unable to schedule long-poll restore; applying %" PRIu32 " ms immediately",
+			target_ms);
+		app_ota_set_long_poll(target_ms);
+		return;
+	}
+
+	app_ota_set_long_poll(APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS);
+	LOG_INF("Using %" PRIu32 " ms fast poll for %" PRIu32 " s before switching to %" PRIu32 " ms",
+		APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS,
+		APP_ZIGBEE_JOIN_FAST_POLL_DURATION_MS / 1000U,
+		target_ms);
+}
 
 static void start_network_steering(zb_uint8_t param);
 static void execute_rejoin_outcome(const struct app_rejoin_outcome *outcome)
@@ -73,6 +107,7 @@ static void start_network_rejoin(void)
 {
 	struct app_rejoin_outcome outcome;
 
+	ZB_SCHEDULE_APP_ALARM_CANCEL(restore_long_poll_interval, ZB_ALARM_ALL_CB);
 	app_rejoin_start(&rejoin_state, app_state.stack_initialised, ZB_JOINED(), &outcome);
 	execute_rejoin_outcome(&outcome);
 }
@@ -130,7 +165,7 @@ static void execute_signal_actions(const struct app_zigbee_actions *actions,
 	if (actions->set_long_poll_interval)
 	{
 		/* long poll uses milliseconds; keepalive uses beacon intervals */
-		app_ota_set_long_poll(actions->long_poll_interval_ms);
+		apply_post_join_poll_interval(actions->long_poll_interval_ms, sleepy);
 	}
 
 	if (actions->start_rejoin)

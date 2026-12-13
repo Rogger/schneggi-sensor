@@ -10,6 +10,13 @@
 #define APP_ZIGBEE_LONG_POLL_INTERVAL_MS (120000U)
 #endif
 
+/* Keep sleepy end devices polling quickly after join/rejoin/reboot so the
+ * coordinator can complete interviews, bindings, and Configure Reporting
+ * before the device switches to its long poll interval.
+ */
+#define APP_ZIGBEE_JOIN_FAST_POLL_INTERVAL_MS (1000U)
+#define APP_ZIGBEE_JOIN_FAST_POLL_DURATION_MS (90000U)
+
 enum app_zigbee_signal {
 	APP_ZIGBEE_SIGNAL_SKIP_STARTUP,
 	APP_ZIGBEE_SIGNAL_DEVICE_FIRST_START,
