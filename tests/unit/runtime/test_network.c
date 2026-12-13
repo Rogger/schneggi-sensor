@@ -336,9 +336,15 @@ static void test_post_join_fast_poll_window(void)
 	fire(restore_long_poll_interval);
 	assert(poll_calls == 2 && poll_ms == APP_ZIGBEE_LONG_POLL_INTERVAL_MS);
 
-	/* Leaving the network cancels a pending long-poll restore timer. */
+	/* A transient parent link failure while still joined must NOT cancel
+	 * the fast-poll restoration timer (otherwise 1 s polling persists forever).
+	 */
 	signal(ZB_BDB_SIGNAL_DEVICE_REBOOT, true);
 	assert(pending_count(restore_long_poll_interval) == 1);
+	signal(ZB_NLME_STATUS_INDICATION, true);
+	assert(pending_count(restore_long_poll_interval) == 1);
+
+	/* Leaving the network cancels a pending long-poll restore timer. */
 	joined = false;
 	signal(ZB_ZDO_SIGNAL_LEAVE, true);
 	assert(pending_count(restore_long_poll_interval) == 0);

@@ -240,7 +240,8 @@ static void zcl_callback(zb_bufid_t bufid)
         response_timeout(0);
       }
     }
-  } else if ((!downloading || status != ZB_ZCL_OTA_UPGRADE_STATUS_START) &&
+  } else if (((!downloading && !waiting_for_install) ||
+              status != ZB_ZCL_OTA_UPGRADE_STATUS_START) &&
              (result == ZB_ZCL_OTA_UPGRADE_STATUS_ERROR ||
               result == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT)) {
     end_download();

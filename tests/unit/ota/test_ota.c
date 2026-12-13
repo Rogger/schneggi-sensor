@@ -222,8 +222,17 @@ int main(void)
   command(ZB_ZCL_OTA_UPGRADE_STATUS_START, ZB_ZCL_OTA_UPGRADE_STATUS_OK);
   assert(library_calls == previous_calls + 1 && downloading && pending_download);
   command(ZB_ZCL_OTA_UPGRADE_STATUS_CHECK, ZB_ZCL_OTA_UPGRADE_STATUS_OK);
-  assert(!downloading && waiting_for_install && !pending_download);
+  assert(!downloading && waiting_for_install && !pending_download && pending_response);
   assert(POLL_IS(60000) && TURBO_IS(30000));
+  /* An invalid START while waiting for install must preserve response_timeout. */
+  test_cb.device_cb_id = ZB_ZCL_OTA_UPGRADE_VALUE_CB_ID;
+  test_cb.cb_param.ota_value_param.upgrade_status = ZB_ZCL_OTA_UPGRADE_STATUS_START;
+  test_cb.cb_param.ota_value_param.upgrade.start.manufacturer = 0x1234;
+  test_cb.cb_param.ota_value_param.upgrade.start.image_type = CONFIG_ZIGBEE_FOTA_IMAGE_TYPE;
+  test_cb.cb_param.ota_value_param.upgrade.start.file_length = 12001;
+  registered_zcl(1);
+  assert(test_cb.cb_param.ota_value_param.upgrade_status == ZB_ZCL_OTA_UPGRADE_STATUS_ABORT);
+  assert(!downloading && waiting_for_install && pending_response);
   /* Indefinite deferral sends no APPLY. Passing repeated health ticks
    * must keep the candidate available without rebooting or fast long polls. */
   for (int i = 0; i < 20; i++) { health_tick(0); }

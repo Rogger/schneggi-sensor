@@ -107,7 +107,10 @@ static void start_network_rejoin(void)
 {
 	struct app_rejoin_outcome outcome;
 
-	ZB_SCHEDULE_APP_ALARM_CANCEL(restore_long_poll_interval, ZB_ALARM_ALL_CB);
+	if (!ZB_JOINED())
+	{
+		ZB_SCHEDULE_APP_ALARM_CANCEL(restore_long_poll_interval, ZB_ALARM_ALL_CB);
+	}
 	app_rejoin_start(&rejoin_state, app_state.stack_initialised, ZB_JOINED(), &outcome);
 	execute_rejoin_outcome(&outcome);
 }
