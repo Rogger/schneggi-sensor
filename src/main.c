@@ -4,7 +4,6 @@
 #include <zephyr/types.h>
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
-#include <zephyr/dfu/mcuboot.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/gpio.h>
@@ -609,11 +608,13 @@ int main(void)
 	init_shtc3_device();
 
 #if APP_HAS_SCD4X
-	const bool image_confirmed = boot_is_img_confirmed();
-	if (!image_confirmed) {
-		/* A trial image needs a valid sample before the stack can confirm it. */
-		init_scd4x_device(false);
-	}
+	/* Always initialize SCD40 before zigbee_enable(): on USB CO2 builds
+	 * rx_on_when_idle is true so the ZBOSS thread never calls zb_sleep_now()
+	 * and would starve lower-priority threads. If startup fails on a
+	 * confirmed image, main() retries below at higher preemptive priority
+	 * without blocking the ZBOSS thread.
+	 */
+	init_scd4x_device(false);
 #else
 	LOG_INF("SCD4X disabled by devicetree");
 #endif
@@ -686,15 +687,28 @@ int main(void)
 		&& battery_monitor_ready && adc_is_ready_dt(&battery_adc)
 #endif
 	);
+#if APP_HAS_SCD4X
+	if (!atomic_get(&scd_ready)) {
+		/* Raise main() above the non-sleeping USB ZBOSS thread BEFORE
+		 * zigbee_enable() spawns it, otherwise ZBOSS immediately preempts
+		 * and starves main() before it can raise its own priority.
+		 */
+		BUILD_ASSERT(CONFIG_ZBOSS_DEFAULT_THREAD_PRIORITY > 0,
+			     "ZBOSS priority must allow a preemptive recovery thread");
+		k_thread_priority_set(k_current_get(),
+				      CONFIG_ZBOSS_DEFAULT_THREAD_PRIORITY - 1);
+	}
+#endif
 	zigbee_enable();
 
 	LOG_INF("Schneggi sensor started");
 
 #if APP_HAS_SCD4X
-	if (image_confirmed) {
-		/* Keep sensor startup waits on the main thread. Zigbee can service
-		 * the watchdog and report SHTC3 measurements while the SCD40 recovers.
+	if (!atomic_get(&scd_ready)) {
+		/* Keep SCD40 recovery off the ZBOSS thread; sleeping between
+		 * retries and readiness polls yields the CPU back to ZBOSS.
 		 */
+		k_sleep(K_SECONDS(30));
 		init_scd4x_device(true);
 		if (atomic_get(&scd_ready) && ZB_SCHEDULE_APP_CALLBACK(sensor_loop, 0) != RET_OK) {
 			LOG_WRN("Unable to request an immediate SCD40 report");
