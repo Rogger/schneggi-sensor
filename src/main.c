@@ -512,9 +512,6 @@ static void update_sensor_values(uint32_t current_cycle)
 	}
 
 #if APP_HAS_SCD4X
-	if (!atomic_get(&scd_ready)) {
-		init_scd4x_device(false);
-	}
 	if (atomic_get(&scd_ready)) {
 		app_scd4x_update(&scd_temperature, scd, SCHNEGGI_ENDPOINT,
 				SCHNEGGI_SCD4X_TEMPERATURE_ENDPOINT,
@@ -612,9 +609,10 @@ int main(void)
 
 #if APP_HAS_SCD4X
 	/* Always initialize SCD40 before zigbee_enable(): on USB CO2 builds
-	 * rx_on_when_idle is true so the higher-priority ZBOSS thread starves
-	 * main() once started. If startup fails on a confirmed image,
-	 * update_sensor_values() retries on the ZBOSS thread.
+	 * rx_on_when_idle is true so the ZBOSS thread never calls zb_sleep_now()
+	 * and would starve lower-priority threads. If startup fails on a
+	 * confirmed image, main() retries below at higher preemptive priority
+	 * without blocking the ZBOSS thread.
 	 */
 	init_scd4x_device(false);
 #else
@@ -689,9 +687,34 @@ int main(void)
 		&& battery_monitor_ready && adc_is_ready_dt(&battery_adc)
 #endif
 	);
+#if APP_HAS_SCD4X
+	if (!atomic_get(&scd_ready)) {
+		/* Raise main() above the non-sleeping USB ZBOSS thread BEFORE
+		 * zigbee_enable() spawns it, otherwise ZBOSS immediately preempts
+		 * and starves main() before it can raise its own priority.
+		 */
+		BUILD_ASSERT(CONFIG_ZBOSS_DEFAULT_THREAD_PRIORITY > 0,
+			     "ZBOSS priority must allow a preemptive recovery thread");
+		k_thread_priority_set(k_current_get(),
+				      CONFIG_ZBOSS_DEFAULT_THREAD_PRIORITY - 1);
+	}
+#endif
 	zigbee_enable();
 
 	LOG_INF("Schneggi sensor started");
+
+#if APP_HAS_SCD4X
+	if (!atomic_get(&scd_ready)) {
+		/* Keep SCD40 recovery off the ZBOSS thread; sleeping between
+		 * retries and readiness polls yields the CPU back to ZBOSS.
+		 */
+		k_sleep(K_SECONDS(30));
+		init_scd4x_device(true);
+		if (atomic_get(&scd_ready) && ZB_SCHEDULE_APP_CALLBACK(sensor_loop, 0) != RET_OK) {
+			LOG_WRN("Unable to request an immediate SCD40 report");
+		}
+	}
+#endif
 
 	k_sleep(K_FOREVER);
 
