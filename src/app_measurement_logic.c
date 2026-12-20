@@ -8,11 +8,11 @@ struct battery_level_point {
 };
 
 static const struct battery_level_point lipo_discharge_curve[] = {
-	{10000, 4200},
-	{9500, 4150},
-	{9000, 4110},
-	{8500, 4080},
-	{8000, 4020},
+	{10000, 4150},
+	{9500, 4110},
+	{9000, 4070},
+	{8500, 4030},
+	{8000, 4000},
 	{7500, 3980},
 	{7000, 3950},
 	{6500, 3910},
@@ -28,7 +28,7 @@ static const struct battery_level_point lipo_discharge_curve[] = {
 	{1500, 3710},
 	{1000, 3690},
 	{500, 3610},
-	{0, 3270},
+	{0, 3300},
 };
 
 #define APP_BATTERY_DIVIDER_HIGH_OHM 1500000
@@ -86,12 +86,13 @@ unsigned int app_battery_level_pptt(unsigned int batt_mv)
 		(pa->lvl_mv - pb->lvl_mv));
 }
 
-int32_t app_battery_millivolts_from_adc(int32_t adc_mv)
+static int32_t scale_battery_millivolts(int32_t adc_units, int64_t unit_scale)
 {
+	int64_t denom = (int64_t)APP_BATTERY_DIVIDER_LOW_OHM * unit_scale;
+	int64_t num = (int64_t)adc_units *
+		(APP_BATTERY_DIVIDER_HIGH_OHM + APP_BATTERY_DIVIDER_LOW_OHM);
 	int64_t battery_mv =
-		(int64_t)adc_mv *
-		(APP_BATTERY_DIVIDER_HIGH_OHM + APP_BATTERY_DIVIDER_LOW_OHM) /
-		APP_BATTERY_DIVIDER_LOW_OHM;
+		num >= 0 ? (num + denom / 2) / denom : (num - denom / 2) / denom;
 
 	if (battery_mv > INT32_MAX) {
 		return INT32_MAX;
@@ -104,22 +105,33 @@ int32_t app_battery_millivolts_from_adc(int32_t adc_mv)
 	return (int32_t)battery_mv;
 }
 
+int32_t app_battery_millivolts_from_adc(int32_t adc_mv)
+{
+	return scale_battery_millivolts(adc_mv, 1);
+}
+
+int32_t app_battery_millivolts_from_adc_10uv(int32_t adc_10uv)
+{
+	return scale_battery_millivolts(adc_10uv, APP_BATTERY_ADC_SCALE);
+}
+
 uint8_t app_battery_voltage_zcl_attribute(int32_t battery_mv)
 {
 	if (battery_mv <= 0) {
 		return 0U;
 	}
 
-	if (battery_mv / 100 > UINT8_MAX) {
+	int64_t rounded = ((int64_t)battery_mv + 50) / 100;
+	if (rounded > UINT8_MAX) {
 		return UINT8_MAX;
 	}
 
-	return (uint8_t)(battery_mv / 100);
+	return (uint8_t)rounded;
 }
 
 uint8_t app_battery_percentage_from_mv(uint32_t battery_mv)
 {
-	return (uint8_t)(app_battery_level_pptt(battery_mv) / 100U);
+	return (uint8_t)((app_battery_level_pptt(battery_mv) + 50U) / 100U);
 }
 
 uint8_t app_battery_percentage_zcl_attribute(uint8_t percentage)
@@ -129,4 +141,11 @@ uint8_t app_battery_percentage_zcl_attribute(uint8_t percentage)
 	}
 
 	return (uint8_t)(percentage * 2U);
+}
+
+uint8_t app_battery_percentage_zcl_from_mv(uint32_t battery_mv)
+{
+	unsigned int half_percent = (app_battery_level_pptt(battery_mv) + 25U) / 50U;
+
+	return half_percent > 200U ? 200U : (uint8_t)half_percent;
 }

@@ -212,6 +212,30 @@ static void test_battery_voltage_mapping(void)
 	assert(last_call.value[0] == value);
 }
 
+static void test_battery_first_report_marks_both_attributes(void)
+{
+	const zb_uint8_t endpoint = 1U;
+
+	memset(&reporting_info, 0, sizeof(reporting_info));
+	reporting_info_present = true;
+	reporting_info.direction = ZB_ZCL_CONFIGURE_REPORTING_SEND_REPORT;
+
+	app_zcl_mark_battery_first_report(endpoint);
+	assert((reporting_info.flags & ZB_ZCL_REPORT_IS_FIRST) != 0U);
+	assert(reporting_lookup.endpoint == endpoint);
+	assert(reporting_lookup.cluster_id == ZB_ZCL_CLUSTER_ID_POWER_CONFIG);
+	assert(reporting_lookup.cluster_role == ZB_ZCL_CLUSTER_SERVER_ROLE);
+	assert(reporting_lookup.attr_id == ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID);
+	assert(reporting_lookup.manuf_code == ZB_ZCL_NON_MANUFACTURER_SPECIFIC);
+
+	/* Ignore receive-reporting slots. */
+	reporting_info.flags = 0U;
+	reporting_info.direction = ZB_ZCL_CONFIGURE_REPORTING_RECV_REPORT;
+	app_zcl_mark_battery_first_report(endpoint);
+	assert((reporting_info.flags & ZB_ZCL_REPORT_IS_FIRST) == 0U);
+	reporting_info_present = false;
+}
+
 static void test_battery_percentage_mapping(void)
 {
 	const zb_uint8_t endpoint = 15U;
@@ -289,6 +313,7 @@ int main(void)
 	test_co2_mapping();
 	test_co2_nan_reported_value_sets_first_report_flag();
 	test_battery_voltage_mapping();
+	test_battery_first_report_marks_both_attributes();
 	test_battery_percentage_mapping();
 	test_custom_reporting_detection_and_reset();
 

@@ -81,6 +81,25 @@ zb_zcl_status_t app_zcl_report_co2_fraction(zb_uint8_t endpoint, float fraction)
 				   ZB_FALSE);
 }
 
+static void mark_first_report(zb_uint8_t endpoint, zb_uint16_t cluster_id, zb_uint16_t attr_id)
+{
+	zb_zcl_reporting_info_t *info = zb_zcl_find_reporting_info_manuf(
+		endpoint, cluster_id, ZB_ZCL_CLUSTER_SERVER_ROLE, attr_id,
+		ZB_ZCL_NON_MANUFACTURER_SPECIFIC);
+	if (info != NULL &&
+	    info->direction == ZB_ZCL_CONFIGURE_REPORTING_SEND_REPORT) {
+		ZB_ZCL_SET_REPORTING_FLAG(info, ZB_ZCL_REPORT_IS_FIRST);
+	}
+}
+
+void app_zcl_mark_battery_first_report(zb_uint8_t endpoint)
+{
+	mark_first_report(endpoint, ZB_ZCL_CLUSTER_ID_POWER_CONFIG,
+			  ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID);
+	mark_first_report(endpoint, ZB_ZCL_CLUSTER_ID_POWER_CONFIG,
+			  ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID);
+}
+
 zb_zcl_status_t app_zcl_report_battery_voltage(zb_uint8_t endpoint, uint8_t voltage_attribute)
 {
 	return zb_zcl_set_attr_val(endpoint,

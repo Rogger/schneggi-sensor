@@ -14,10 +14,14 @@ bool app_report_due_s16(bool valid,
 			uint32_t current_cycle,
 			uint32_t refresh_cycles);
 
+#define APP_BATTERY_ADC_SCALE 100
+
 unsigned int app_battery_level_pptt(unsigned int batt_mv);
 int32_t app_battery_millivolts_from_adc(int32_t adc_mv);
+int32_t app_battery_millivolts_from_adc_10uv(int32_t adc_10uv);
 uint8_t app_battery_voltage_zcl_attribute(int32_t battery_mv);
 uint8_t app_battery_percentage_from_mv(uint32_t battery_mv);
 uint8_t app_battery_percentage_zcl_attribute(uint8_t percentage);
+uint8_t app_battery_percentage_zcl_from_mv(uint32_t battery_mv);
 
 #endif /* APP_MEASUREMENT_LOGIC_H_ */
