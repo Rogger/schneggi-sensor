@@ -12,6 +12,7 @@
 #define ZB_AF_HA_PROFILE_ID 0x0104U
 #define ZB_ZCL_CLUSTER_ID_BASIC 0x0000U
 #define ZB_ZCL_CMD_REPORT_ATTRIB 0x0aU
+#define ZB_ZCL_ATTR_TYPE_U8 0x20U
 typedef uint8_t zb_uint8_t;
 typedef uint16_t zb_uint16_t;
 typedef uint8_t zb_bufid_t;

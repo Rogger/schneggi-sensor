@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <string.h>
 #include "app_battery.h"
+#include "app_battery_report.h"
 #include "app_measurement_logic.h"
 #include "app_zcl_report.h"
 
@@ -56,6 +57,15 @@ void app_zcl_mark_battery_first_report(zb_uint8_t ep)
 	assert(ep == 7);
 	step('F');
 }
+void app_battery_report_send_boot(zb_uint8_t ep, uint8_t voltage, uint8_t percentage)
+{
+	assert(ep == 7 && voltage == expected_voltage_zcl && percentage == expected_percentage_zcl);
+	step('B');
+}
+void app_battery_report_retry_boot(void)
+{
+	step('T');
+}
 zb_zcl_status_t app_zcl_report_battery_voltage(zb_uint8_t ep, uint8_t value)
 {
 	assert(ep == 7 && value == expected_voltage_zcl);
@@ -98,11 +108,12 @@ static void test_sample_failures_retry_and_disable_divider(void)
 		assert(strcmp(calls, cases[i].calls) == 0 && !battery.reported);
 		reset_calls();
 		assert(app_battery_update(&battery, 7, 1, 144, true) == 0);
-		assert(strcmp(calls, "ESIRCDFVP") == 0);
+		assert(strcmp(calls, "ESIRCDFVPB") == 0);
 		assert(battery.reported && battery.reported_cycle == 1);
 		reset_calls();
 		assert(app_battery_update(&battery, 7, 144, 144, true) == 0);
-		assert(call_count == 0);
+		assert(strcmp(calls, "T") == 0);
+		reset_calls();
 		assert(app_battery_update(&battery, 7, 145, 144, true) == 0);
 		assert(strcmp(calls, "ESIRCDVP") == 0);
 	}
@@ -168,18 +179,19 @@ static void test_disconnected_boot_sample_reports_on_first_join(void)
 	assert(app_battery_update(&battery, 7, 0, 144, false) == 0);
 	assert(strcmp(calls, "ESIRCDVP") == 0 && !battery.reported);
 
-	/* First joined cycle immediately samples, forces first report, and starts interval. */
+	/* First joined cycle immediately samples, forces first report, sends boot report, and starts interval. */
 	reset_calls();
 	measured_mv = 44250; /* 4130 mV -> 4.1 V rounded, 97.5% (195) */
 	expected_voltage_zcl = 41;
 	expected_percentage_zcl = 195;
 	assert(app_battery_update(&battery, 7, 1, 144, true) == 0);
-	assert(strcmp(calls, "ESIRCDFVP") == 0);
+	assert(strcmp(calls, "ESIRCDFVPB") == 0);
 	assert(battery.reported && battery.reported_cycle == 1);
 
-	/* Subsequent joined cycles within the interval are skipped. */
+	/* Subsequent joined cycles within the interval skip ADC sampling and poll boot-report retry. */
 	reset_calls();
-	assert(app_battery_update(&battery, 7, 2, 144, true) == 0 && call_count == 0);
+	assert(app_battery_update(&battery, 7, 2, 144, true) == 0);
+	assert(strcmp(calls, "T") == 0);
 }
 
 static void test_schedule_wraparound(void)
@@ -188,7 +200,9 @@ static void test_schedule_wraparound(void)
 		.adc = &adc, .enable = &enable, .reported = true, .reported_cycle = UINT32_MAX - 4,
 	};
 	reset_calls();
-	assert(app_battery_update(&battery, 7, 4, 10, true) == 0 && call_count == 0);
+	assert(app_battery_update(&battery, 7, 4, 10, true) == 0);
+	assert(strcmp(calls, "T") == 0);
+	reset_calls();
 	assert(app_battery_update(&battery, 7, 5, 10, true) == 0);
 	assert(strcmp(calls, "ESIRCDVP") == 0 && battery.reported_cycle == 5);
 }
