@@ -1,4 +1,5 @@
 #include "app_battery.h"
+#include "app_battery_report.h"
 #include "app_measurement_logic.h"
 #include "app_zcl_report.h"
 
@@ -69,6 +70,9 @@ int app_battery_update(struct app_battery *battery, uint8_t endpoint,
 		       uint32_t cycle, uint32_t interval_cycles, bool joined)
 {
 	if (battery->reported && cycle - battery->reported_cycle < interval_cycles) {
+		if (joined) {
+			app_battery_report_retry_boot();
+		}
 		return 0;
 	}
 
@@ -79,14 +83,14 @@ int app_battery_update(struct app_battery *battery, uint8_t endpoint,
 		return err;
 	}
 
+	uint8_t voltage_zcl = app_battery_voltage_zcl_attribute(millivolts);
 	uint8_t percentage_zcl = app_battery_percentage_zcl_from_mv((uint32_t)millivolts);
 	LOG_INF("Battery: %d mV, %u.%u%%", millivolts,
 		percentage_zcl / 2U, (percentage_zcl % 2U) * 5U);
 	if (joined && !battery->reported) {
 		app_zcl_mark_battery_first_report(endpoint);
 	}
-	zb_zcl_status_t voltage_status = app_zcl_report_battery_voltage(
-		endpoint, app_battery_voltage_zcl_attribute(millivolts));
+	zb_zcl_status_t voltage_status = app_zcl_report_battery_voltage(endpoint, voltage_zcl);
 	zb_zcl_status_t percentage_status = app_zcl_report_battery_percentage(
 		endpoint, percentage_zcl);
 	if (voltage_status != ZB_ZCL_STATUS_SUCCESS || percentage_status != ZB_ZCL_STATUS_SUCCESS) {
@@ -96,6 +100,9 @@ int app_battery_update(struct app_battery *battery, uint8_t endpoint,
 	}
 
 	if (joined) {
+		if (!battery->reported) {
+			app_battery_report_send_boot(endpoint, voltage_zcl, percentage_zcl);
+		}
 		battery->reported = true;
 		battery->reported_cycle = cycle;
 	}
