@@ -15,6 +15,7 @@ static int sample_millivolts(const struct app_battery *battery, int32_t *millivo
 	struct adc_sequence sequence = {
 		.buffer = &raw,
 		.buffer_size = sizeof(raw),
+		.calibrate = true,
 	};
 	int32_t value;
 	int cleanup_err;
@@ -32,7 +33,14 @@ static int sample_millivolts(const struct app_battery *battery, int32_t *millivo
 	if (err < 0) {
 		goto disable;
 	}
-	value = raw;
+	if (raw < 0) {
+		err = -ERANGE;
+		goto disable;
+	}
+	/* Scale before adc_raw_to_millivolts_dt() so integer truncation happens at
+	 * 10 uV instead of 1 mV (which would lose ~9.3 mV across the divider).
+	 */
+	value = (int32_t)raw * APP_BATTERY_ADC_SCALE;
 	err = adc_raw_to_millivolts_dt(battery->adc, &value);
 	if (err < 0) {
 		goto disable;
@@ -41,7 +49,7 @@ static int sample_millivolts(const struct app_battery *battery, int32_t *millivo
 		err = -ERANGE;
 		goto disable;
 	}
-	*millivolts = app_battery_millivolts_from_adc(value);
+	*millivolts = app_battery_millivolts_from_adc_10uv(value);
 
 disable:
 	/* Always attempt to turn off the divider, including after an enable error.
@@ -58,7 +66,7 @@ disable:
 }
 
 int app_battery_update(struct app_battery *battery, uint8_t endpoint,
-		       uint32_t cycle, uint32_t interval_cycles)
+		       uint32_t cycle, uint32_t interval_cycles, bool joined)
 {
 	if (battery->reported && cycle - battery->reported_cycle < interval_cycles) {
 		return 0;
@@ -71,19 +79,25 @@ int app_battery_update(struct app_battery *battery, uint8_t endpoint,
 		return err;
 	}
 
-	uint8_t percentage = app_battery_percentage_from_mv((uint32_t)millivolts);
-	LOG_INF("Battery: %d mV, %u%%", millivolts, percentage);
+	uint8_t percentage_zcl = app_battery_percentage_zcl_from_mv((uint32_t)millivolts);
+	LOG_INF("Battery: %d mV, %u.%u%%", millivolts,
+		percentage_zcl / 2U, (percentage_zcl % 2U) * 5U);
+	if (joined && !battery->reported) {
+		app_zcl_mark_battery_first_report(endpoint);
+	}
 	zb_zcl_status_t voltage_status = app_zcl_report_battery_voltage(
 		endpoint, app_battery_voltage_zcl_attribute(millivolts));
 	zb_zcl_status_t percentage_status = app_zcl_report_battery_percentage(
-		endpoint, app_battery_percentage_zcl_attribute(percentage));
+		endpoint, percentage_zcl);
 	if (voltage_status != ZB_ZCL_STATUS_SUCCESS || percentage_status != ZB_ZCL_STATUS_SUCCESS) {
 		LOG_WRN("Battery attribute update failed (voltage=%u, percentage=%u)",
 			voltage_status, percentage_status);
 		return -EIO;
 	}
 
-	battery->reported = true;
-	battery->reported_cycle = cycle;
+	if (joined) {
+		battery->reported = true;
+		battery->reported_cycle = cycle;
+	}
 	return 0;
 }

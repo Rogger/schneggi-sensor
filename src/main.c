@@ -557,7 +557,7 @@ static void sensor_loop(zb_bufid_t bufid)
 #if !APP_HAS_SCD4X
 	if (battery_monitor_ready)
 	{
-		app_battery_update(&battery, SCHNEGGI_ENDPOINT, current_cycle, BATTERY_SLEEP_CYCLES);
+		app_battery_update(&battery, SCHNEGGI_ENDPOINT, current_cycle, BATTERY_SLEEP_CYCLES, joined);
 	}
 #endif
 

@@ -39,11 +39,12 @@ static void test_battery_curve_caps_and_interpolates(void)
 {
 	assert(app_battery_level_pptt(4300U) == 10000U);
 	assert(app_battery_level_pptt(4200U) == 10000U);
-	assert(app_battery_level_pptt(4150U) == 9500U);
-	assert(app_battery_level_pptt(3270U) == 0U);
+	assert(app_battery_level_pptt(4150U) == 10000U);
+	assert(app_battery_level_pptt(4110U) == 9500U);
+	assert(app_battery_level_pptt(3300U) == 0U);
 	assert(app_battery_level_pptt(3000U) == 0U);
-	assert(app_battery_level_pptt(4175U) == 9750U);
-	assert(app_battery_level_pptt(4100U) == 8833U);
+	assert(app_battery_level_pptt(4130U) == 9750U);
+	assert(app_battery_level_pptt(4090U) == 9250U);
 }
 
 static void test_battery_attribute_conversions(void)
@@ -53,14 +54,25 @@ static void test_battery_attribute_conversions(void)
 	assert(app_battery_millivolts_from_adc(0) == 0);
 	assert(app_battery_millivolts_from_adc(INT32_MAX) == INT32_MAX);
 	assert(app_battery_millivolts_from_adc(INT32_MIN) == INT32_MIN);
+
+	assert(app_battery_millivolts_from_adc_10uv(45000) == 4200);
+	assert(app_battery_millivolts_from_adc_10uv(44464) == 4150);
+	assert(app_battery_millivolts_from_adc_10uv(40795) == 3808);
+	assert(app_battery_millivolts_from_adc_10uv(0) == 0);
+
 	assert(app_battery_voltage_zcl_attribute(-100) == 0U);
 	assert(app_battery_voltage_zcl_attribute(4200) == 42U);
-	assert(app_battery_voltage_zcl_attribute(3270) == 32U);
+	assert(app_battery_voltage_zcl_attribute(4150) == 42U);
+	assert(app_battery_voltage_zcl_attribute(4149) == 41U);
+	assert(app_battery_voltage_zcl_attribute(3300) == 33U);
 	assert(app_battery_voltage_zcl_attribute(30000) == 255U);
 
-	assert(app_battery_percentage_from_mv(4200U) == 100U);
-	assert(app_battery_percentage_from_mv(4175U) == 97U);
-	assert(app_battery_percentage_from_mv(3270U) == 0U);
+	assert(app_battery_percentage_from_mv(4150U) == 100U);
+	assert(app_battery_percentage_from_mv(4130U) == 98U);
+	assert(app_battery_percentage_from_mv(3300U) == 0U);
+	assert(app_battery_percentage_zcl_from_mv(4150U) == 200U);
+	assert(app_battery_percentage_zcl_from_mv(4130U) == 195U);
+	assert(app_battery_percentage_zcl_from_mv(3300U) == 0U);
 	assert(app_battery_percentage_zcl_attribute(100U) == 200U);
 	assert(app_battery_percentage_zcl_attribute(97U) == 194U);
 	assert(app_battery_percentage_zcl_attribute(101U) == 200U);
